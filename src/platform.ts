@@ -11,18 +11,22 @@ export async function prepare() {
 
 export type Kind = 'qemu' | 'lxc'
 export type Action = 'start' | 'shutdown' | 'reboot' | 'stop'
-type Usage = { status: string; node: string; cpu?: number; maxcpu?: number; mem?: number; maxmem?: number }
+type Usage = { status: string; node: string; cpu?: number; maxcpu?: number; mem?: number; maxmem?: number; disk?: number; maxdisk?: number; uptime?: number }
 export type Guest = Usage & { type: Kind; vmid: number; name?: string; template?: number }
 export type Node = Usage & { type: 'node' }
 export type Resource = Guest | Node | { type: 'storage' | 'sdn' | 'pool' }
-export type Outcome = { state: 'connected'; server: string } | { state: 'untrusted'; fingerprint: string }
+export type Task = { upid: string; node: string; type: string; id?: string; user: string; starttime: number; endtime?: number; status?: string }
+export type Realm = { realm: string; comment?: string; default?: number }
+export type Probe = { state: 'ready'; server: string; realms: Realm[] } | { state: 'untrusted'; fingerprint: string }
+export type Saved = { server: string; user: string; fingerprint: string | null; connected: boolean }
+export type Credentials = { address: string; fingerprint?: string; username: string; realm: string; password: string; challenge?: string }
 export type Update = { version: string; changes: string }
 
-export const connected = () => invoke<string | null>('connected')
-export const connect = (address: string, tokenId: string, secret: string, fingerprint?: string) =>
-  invoke<Outcome>('connect', { address, tokenId, secret, fingerprint })
-export const disconnect = () => invoke<void>('disconnect')
-export const resources = () => invoke<Resource[]>('resources')
+export const probe = (address: string, fingerprint?: string) => invoke<Probe>('probe', { address, fingerprint })
+export const login = (credentials: Credentials) => invoke<string | null>('login', { credentials })
+export const saved = () => invoke<Saved | null>('saved')
+export const logout = () => invoke<void>('logout')
+export const overview = () => invoke<{ resources: Resource[]; tasks: Task[] | null }>('overview')
 export const power = (guest: Guest, action: Action) =>
   invoke<void>('power', { order: { node: guest.node, kind: guest.type, vmid: guest.vmid, action } })
 export const checkUpdate = () => invoke<Update | null>('check_update')

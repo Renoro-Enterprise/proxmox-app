@@ -2,12 +2,14 @@ use std::{fs, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-/// Der verbundene Server. Das Secret bekommt die Oberfläche nie zu sehen.
+/// Der zuletzt benutzte Server. Das Passwort wird nie gespeichert, nur das Ticket von Proxmox.
+/// Ohne Ticket ist man abgemeldet, Adresse und Benutzer bleiben zum Ausfüllen stehen.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Login {
     pub server: String,
-    pub token_id: String,
-    pub secret: String,
+    /// Mit Realm, etwa root@pam.
+    pub user: String,
+    pub ticket: String,
     /// Nur gesetzt, wenn der Server kein öffentlich gültiges Zertifikat hat.
     pub fingerprint: Option<String>,
 }
@@ -21,29 +23,24 @@ impl Settings {
 
     pub fn load(&self) -> Option<Login> {
         let login: Login = serde_json::from_slice(&fs::read(&self.0).ok()?).ok()?;
-        Some(Login { secret: protect::open(&login.secret)?, ..login })
+        let ticket = if login.ticket.is_empty() { String::new() } else { protect::open(&login.ticket)? };
+        Some(Login { ticket, ..login })
     }
 
     pub fn save(&self, login: &Login) -> Result<(), String> {
-        let secret = protect::seal(&login.secret).ok_or("Das Secret ließ sich nicht sicher speichern.")?;
+        let ticket = if login.ticket.is_empty() { String::new() } else { protect::seal(&login.ticket).ok_or("Die Anmeldung ließ sich nicht sicher speichern.")? };
         let write = || -> std::io::Result<()> {
             fs::create_dir_all(self.0.parent().unwrap())?;
             let draft = self.0.with_extension("tmp");
-            fs::write(&draft, serde_json::to_vec(&Login { secret, ..login.clone() })?)?;
+            fs::write(&draft, serde_json::to_vec(&Login { ticket, ..login.clone() })?)?;
             fs::rename(draft, &self.0)
         };
         write().map_err(|e| format!("Die Einstellungen ließen sich nicht speichern: {e}"))
     }
 
-    pub fn clear(&self) -> Result<(), String> {
-        match fs::remove_file(&self.0) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("Die Anmeldung ließ sich nicht löschen: {e}")),
-            _ => Ok(()),
-        }
-    }
 }
 
-/// Windows verschlüsselt das Secret für den angemeldeten Benutzer (DPAPI).
+/// Windows verschlüsselt das Ticket für den angemeldeten Benutzer (DPAPI).
 #[cfg(windows)]
 mod protect {
     use base64::{engine::general_purpose::STANDARD, Engine};
@@ -93,19 +90,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn login_survives_restart_sealed_and_can_be_removed() {
+    fn ticket_is_sealed_and_logout_keeps_the_address() {
         let folder = std::env::temp_dir().join(format!("proxmox-app-test-{}", std::process::id()));
         let settings = Settings::new(folder.clone());
         assert_eq!(settings.load(), None);
-        settings.clear().unwrap();
-        let login = Login { server: "https://pve.local:8006".into(), token_id: "a@pam!app".into(), secret: "geheim-123".into(), fingerprint: Some("AB:CD".into()) };
+        let login = Login { server: "https://pve.local:8006".into(), user: "root@pam".into(), ticket: "geheim-123".into(), fingerprint: Some("AB:CD".into()) };
         settings.save(&login).unwrap();
         if cfg!(windows) {
             assert!(!fs::read_to_string(folder.join("app.json")).unwrap().contains("geheim"));
         }
-        assert_eq!(Settings::new(folder.clone()).load(), Some(login));
-        settings.clear().unwrap();
-        assert_eq!(settings.load(), None);
+        assert_eq!(Settings::new(folder.clone()).load(), Some(login.clone()));
+        let out = Login { ticket: String::new(), ..login };
+        settings.save(&out).unwrap();
+        assert_eq!(settings.load(), Some(out));
         fs::remove_dir_all(folder).unwrap();
     }
 }

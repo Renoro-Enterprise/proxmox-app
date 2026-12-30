@@ -43,7 +43,7 @@ export function UpdateCard({ update, setLater }: Props) {
     <section className="update" aria-label="Update">
       <h2>Version {update.version} ist da</h2>
       <ul>{update.changes.split('\n').map((line) => line.replace(/^- /, '').trim()).filter(Boolean).map((line) => <li key={line}>{line}</li>)}</ul>
-      <p className="muted">{isAndroid ? 'Der Browser lädt die neue App. Öffne danach die Datei.' : 'Die App installiert das Update und startet neu.'}</p>
+      <p className="hint">{isAndroid ? 'Der Browser lädt die neue App. Öffne danach die Datei.' : 'Die App installiert das Update und startet neu.'}</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button className="primary" disabled={busy} onClick={install}>{busy ? 'Wird geladen' : 'Jetzt aktualisieren'}</button>

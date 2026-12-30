@@ -2,7 +2,7 @@
 
 Proxmox verwalten auf PC und Handy. Die App spricht direkt mit deinem Server, ohne Cloud und ohne Konto.
 
-Version 0.1.0 zeigt VMs und Container und schaltet sie ein und aus. SSH-Terminal und Dateitransfer sind als Nächstes geplant. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
+Sie zeigt Knoten, VMs und Container im Aufbau des Proxmox-Panels und schaltet sie ein und aus. SSH-Terminal und Dateitransfer sind als Nächstes geplant. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 
 ## Herunterladen
 
@@ -10,10 +10,9 @@ Windows-Installer und Android-APK liegen bei den [Releases](https://github.com/R
 
 ## Verbinden
 
-1. In Proxmox unter Rechenzentrum, Berechtigungen, API-Token ein Token anlegen und das Secret kopieren.
-2. Dem Token unter Berechtigungen auf `/` die Rolle `PVEVMUser` geben. Für die Auslastung der Knoten zusätzlich `PVEAuditor`.
-3. In der App Adresse, Token-ID und Secret eintragen. Ohne Portangabe gilt 8006.
-4. Den angezeigten Fingerabdruck mit dem in Proxmox vergleichen: Knoten, System, Zertifikate.
+1. In der App die Adresse deines Proxmox eintragen. Ohne Portangabe gilt 8006.
+2. Den angezeigten Fingerabdruck mit dem in Proxmox vergleichen: Knoten, System, Zertifikate.
+3. Mit Benutzername, Passwort und Realm anmelden, wie im Panel.
 
 ## Entwickeln
 

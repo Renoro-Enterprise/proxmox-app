@@ -1,33 +1,33 @@
-import { useEffect, useState } from 'react'
-import { Connect } from './Connect'
-import { Guests } from './Guests'
-import { connected, disconnect } from './platform'
+import { useCallback, useEffect, useState } from 'react'
+import { Login } from './Login'
+import { logout, saved, type Saved } from './platform'
+import { Panel } from './Panel'
 import { UpdateCard, UpdateLine, useUpdate } from './Updates'
 
 export function App() {
-  // undefined: noch nicht geladen, null: kein Server verbunden
-  const [server, setServer] = useState<string | null>()
-  const [error, setError] = useState('')
+  // undefined: noch nicht geladen, null: noch nie angemeldet
+  const [account, setAccount] = useState<Saved | null>()
+  const [notice, setNotice] = useState('')
   const update = useUpdate()
-  useEffect(() => { connected().then(setServer, () => setServer(null)) }, [])
+  const reload = useCallback((why = '') => saved().then((a) => { setNotice(why); setAccount(a) }, () => setAccount(null)), [])
+  useEffect(() => { reload() }, [reload])
 
   async function leave() {
-    if (!confirm('Verbindung trennen? Die App löscht dann Adresse und Token auf diesem Gerät.')) return
-    try { await disconnect(); setServer(null); setError('') } catch (e) { setError(String(e)) }
+    try { await logout(); history.replaceState(null, '', '#'); await reload() } catch (e) { setNotice(String(e)) }
   }
 
   return (
     <>
-      <header>
-        <strong>{server ? new URL(server).host : 'Proxmox App'}</strong>
-        {server && <button onClick={leave}>Trennen</button>}
+      <header className="top">
+        <img src="/icon.svg" alt="" width="24" height="24" />
+        <strong>Proxmox App</strong>
+        {account?.connected && <>
+          <span className="who">{account.user} an {new URL(account.server).host}</span>
+          <button onClick={leave}>Abmelden</button>
+        </>}
       </header>
-      <main>
-        <UpdateCard {...update} />
-        {error && <p className="error" role="alert">{error}</p>}
-        {server === null && <Connect onDone={setServer} />}
-        {server && <Guests />}
-      </main>
+      <UpdateCard {...update} />
+      {account?.connected ? <Panel onExpired={reload} /> : account !== undefined && <Login last={account} notice={notice} onDone={() => reload()} />}
       <footer><UpdateLine {...update} /></footer>
     </>
   )

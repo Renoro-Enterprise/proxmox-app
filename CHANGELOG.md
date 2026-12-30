@@ -2,6 +2,42 @@
 
 Jede Version steht hier ausführlich, auch die kleinste. Der Eintrag erscheint so auch bei den GitHub-Releases. Ohne vollständigen Eintrag bricht die Veröffentlichung ab, siehe [docs/versionen.md](docs/versionen.md).
 
+## 0.2.0 (30.12.2026)
+
+Die Anmeldung läuft jetzt wie im Proxmox-Panel mit Benutzername, Passwort und Realm statt mit API-Token. Die Oberfläche ist komplett neu und so aufgebaut wie die von Proxmox VE. Wer 0.1.0 benutzt hat, meldet sich einmal neu an.
+
+### Hinzugefügt
+- Anmeldung mit Benutzername, Passwort und Realm, die Realms kommen vom Server
+- Zweiter Faktor: Code aus der Authenticator-App
+- Serveransicht als Baum mit Datacenter, Knoten, VMs und Containern
+- Übersicht mit CPU-Last, Arbeitsspeicher, Festplatte und Laufzeit für Knoten, VMs und Container
+- Aufgabenprotokoll des Clusters am unteren Rand
+
+### Geändert
+- Neue Oberfläche im Aufbau und Stil von Proxmox VE, hell und dunkel
+- Am Handy zeigt die App erst den Baum, nach der Auswahl die Übersicht. Die Zurück-Taste führt zum Baum
+- „Sofort stoppen“ ist jetzt ein eigener Knopf „Stopp“ mit Rückfrage
+
+### Entfernt
+- Anmeldung mit Token-ID und Secret
+
+### Technik
+- Anmeldung über `/access/ticket`. Das Passwort wird nicht gespeichert, nur das Ticket (unter Windows mit DPAPI verschlüsselt)
+- Die App erneuert das Ticket stündlich und beim Start. War sie länger als zwei Stunden zu, meldet man sich neu an
+- Vor der Zustimmung zum Zertifikat wird weiterhin nichts Geheimes gesendet
+- Symbole aus lucide-react
+
+### Geprüft
+- Automatische Tests für Anmeldung, falsches Passwort, zweiten Faktor, Ticket-Erneuerung, CSRF-Schutz, Zertifikatsprüfung und Einstellungen
+- Oberfläche mit Beispieldaten in Desktop- und Handygröße
+- Die Windows-App aus dem Release-Build gegen ein nachgestelltes Proxmox
+- Nicht geprüft: ein echtes Proxmox, die APK auf einem Handy und der Installer
+
+### Bekannte Grenzen
+- Als zweiter Faktor geht nur der Authenticator-Code, keine Sicherheitsschlüssel und keine Wiederherstellungscodes
+- Nur ein Server oder Cluster gleichzeitig
+- SSH-Terminal, Dateitransfer und Konsole fehlen noch
+
 ## 0.1.0 (30.12.2026)
 
 Die erste Version. Sie verbindet sich mit einem Proxmox-Server, zeigt alle VMs und Container und schaltet sie ein und aus. Eine Codebasis liefert die Windows-App und die Android-APK.
