@@ -39,8 +39,8 @@ OnUnitActiveSec=5min
 WantedBy=timers.target
 UNIT
   systemctl daemon-reload
-  systemctl start proxmox-app-pull.service
   systemctl enable --now proxmox-app-pull.timer
+  systemctl start proxmox-app-pull.service || echo 'Noch nichts geholt, der Grund steht im Protokoll.'
   echo 'Fertig. Protokoll: journalctl -u proxmox-app-pull'
   exit 0
 fi
