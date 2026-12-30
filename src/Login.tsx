@@ -7,11 +7,14 @@ type Step =
   | { at: 'login'; server: string; realms: Realm[] }
   | { at: 'tfa'; server: string; realms: Realm[]; challenge: string }
 
+/** Mit Port, so wie er beim nächsten Verbinden wieder gebraucht wird. */
+const hostOf = (server: string) => server.replace('https://', '')
+
 const plain = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } as const
 
 export function Login({ last, notice, onDone }: { last: Saved | null; notice: string; onDone(): void }) {
   const [step, setStep] = useState<Step>({ at: 'server' })
-  const [address, setAddress] = useState(last ? new URL(last.server).host : '')
+  const [address, setAddress] = useState(last ? hostOf(last.server) : '')
   const [print, setPrint] = useState(last?.fingerprint ?? undefined)
   const [username, setUsername] = useState(last?.user.split('@')[0] ?? '')
   const [realm, setRealm] = useState(last?.user.split('@')[1] ?? '')
@@ -49,10 +52,10 @@ export function Login({ last, notice, onDone }: { last: Saved | null; notice: st
   const host = step.at === 'login' || step.at === 'tfa' ? new URL(step.server).host : address
 
   if (step.at === 'server') return (
-    <Window title="Mit Server verbinden" error={error} onSubmit={submit(() => connect(last && new URL(last.server).host === address.trim() ? print : undefined))}
+    <Window title="Mit Server verbinden" error={error} onSubmit={submit(() => connect(last && hostOf(last.server) === address.trim() ? print : undefined))}
       buttons={<button className="primary" disabled={busy}>{busy ? 'Verbindet' : 'Weiter'}</button>}>
       <label><span>Server</span><input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="192.168.178.10" required inputMode="url" {...plain} /></label>
-      <p className="hint">Adresse oder Name deines Proxmox. Ohne Portangabe gilt 8006.</p>
+      <p className="hint">Adresse oder Name deines Proxmox. Ohne Portangabe gilt 8006. Über das Internet hinter einem Proxy meist :443.</p>
     </Window>
   )
 

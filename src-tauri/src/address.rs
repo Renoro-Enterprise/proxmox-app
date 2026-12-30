@@ -16,7 +16,10 @@ pub fn server(text: &str) -> Result<String, String> {
     // Url lässt :443 weg, deshalb zählt hier, ob ein Port dasteht.
     let has_port = host.rsplit(']').next().unwrap_or_default().contains(':');
     let full = if has_port { format!("https://{host}") } else { format!("https://{host}:8006") };
-    Ok(Url::parse(&full).map_err(|_| bad())?.origin().ascii_serialization())
+    let url = Url::parse(&full).map_err(|_| bad())?;
+    let origin = url.origin().ascii_serialization();
+    // Die Adresse läuft mehrmals hier durch. Ohne das :443 hinge beim nächsten Mal 8006 daran.
+    Ok(if url.port().is_none() { format!("{origin}:443") } else { origin })
 }
 
 /// Baut die Adresse eines Aufrufs. Jeder Teil wird maskiert und kann den Pfad nicht verlassen.
@@ -40,11 +43,13 @@ mod tests {
             ("192.168.178.10", "https://192.168.178.10:8006"),
             (" pve.local ", "https://pve.local:8006"),
             ("https://pve.local:8006/#v1:0:18", "https://pve.local:8006"),
-            ("https://pve.example.com:443", "https://pve.example.com"),
+            ("https://pve.example.com:443", "https://pve.example.com:443"),
+            ("prox.example.com:443", "https://prox.example.com:443"),
             ("[fd00::1]", "https://[fd00::1]:8006"),
             ("[fd00::1]:9000", "https://[fd00::1]:9000"),
         ] {
             assert_eq!(server(typed).unwrap(), expected, "{typed}");
+            assert_eq!(server(expected).unwrap(), expected, "zweiter Durchlauf: {typed}");
         }
     }
 
