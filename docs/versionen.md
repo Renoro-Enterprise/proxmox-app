@@ -9,6 +9,7 @@ Jede Version hat einen eigenen Branch, einen ausführlichen Eintrag im Changelog
 3. Änderungen bauen und in `CHANGELOG.md` beschreiben.
 4. `npm test` ausführen, einchecken und hochladen.
 5. `npm run release` baut beide Apps, legt das GitHub-Release an und lädt alles auf den Update-Server. Die Schritte gehen auch einzeln: `windows`, `android`, `github`, `server`.
+   Ohne eigene Schlüssel geht dasselbe auf GitHub, siehe [Update-Server](update-server.md).
 6. `git push origin release/x.y.z:main`, damit die Startseite des Repositorys die neueste Version zeigt.
 
 Beim Hochzählen gilt: dritte Stelle für Fehlerbehebungen, zweite für neue Funktionen.

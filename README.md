@@ -2,7 +2,7 @@
 
 Proxmox verwalten auf PC und Handy. Die App spricht direkt mit deinem Server, ohne Cloud und ohne Konto.
 
-Sie zeigt Knoten, VMs und Container im Aufbau des Proxmox-Panels, schaltet sie ein und aus und verwaltet Konfiguration, Snapshots, Sicherungen und Dienste. Was noch fehlt, steht im Changelog unter „Bekannte Grenzen“. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
+Sie zeigt Knoten, VMs und Container im Aufbau des Proxmox-Panels, schaltet sie ein und aus und verwaltet Konfiguration, Snapshots, Sicherungen, Dienste, Benutzer und Rechte. Apps installiert sie über die [Community-Scripts](https://community-scripts.org). Was noch fehlt, steht im Changelog unter „Bekannte Grenzen“. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 
 ## Herunterladen
 
@@ -24,6 +24,7 @@ Nötig sind Node 20, Rust und für Android das SDK 36 mit NDK 27. `ANDROID_HOME`
 | `npm run dev` | Oberfläche im Browser mit Beispieldaten |
 | `npm run desktop` | Windows-App im Entwicklungsmodus |
 | `npm test` | alle Tests |
+| `node build/scripts.cjs` | Katalog der Community-Scripts erneuern |
 | `npm run release windows` | Installer bauen |
 | `npm run release android` | APK bauen |
 

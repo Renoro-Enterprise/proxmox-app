@@ -95,11 +95,19 @@ impl Server {
             StatusCode::OK => Err("Unter dieser Adresse antwortet kein Proxmox.".into()),
             StatusCode::UNAUTHORIZED if signing_in => Err("Anmeldung fehlgeschlagen. Prüfe Benutzername, Passwort und Realm.".into()),
             StatusCode::UNAUTHORIZED => Err(EXPIRED.into()),
-            StatusCode::FORBIDDEN => Err("Deinem Benutzer fehlt dafür die Berechtigung in Proxmox.".into()),
+            // Proxmox nennt den Pfad und das fehlende Recht, etwa "Permission check failed (/access, User.Modify)".
+            StatusCode::FORBIDDEN => Err(match data["message"].as_str().and_then(|m| m.get(m.find('(')? + 1..m.rfind(')')?)) {
+                Some(missing) => format!("Deinem Benutzer fehlt dafür die Berechtigung in Proxmox: {missing}"),
+                None => "Deinem Benutzer fehlt dafür die Berechtigung in Proxmox.".into(),
+            }),
             // Cloudflare meldet so, dass dahinter niemand antwortet.
             _ if (520..=524).contains(&status.as_u16()) => Err(format!("Cloudflare erreicht den Server nicht (Fehler {}). Ist er eingeschaltet?", status.as_u16())),
             _ => Err(match data["message"].as_str() {
-                Some(message) => format!("Proxmox meldet: {}", message.trim()),
+                Some(message) => {
+                    // Bei falschen Angaben steht erst in "errors", welches Feld gemeint ist.
+                    let fields: String = data["errors"].as_object().into_iter().flatten().map(|(field, why)| format!(" {field}: {}", why.as_str().unwrap_or_default().trim())).collect();
+                    format!("Proxmox meldet: {}{fields}", message.trim())
+                }
                 None => format!("Proxmox meldet Fehler {}.", status.as_u16()),
             }),
         }
@@ -357,11 +365,11 @@ impl Request {
             "DELETE" => Method::DELETE,
             _ => return Err("Ungültige Anfrage".into()),
         };
-        // Konten und Tickets bleiben dem Rust-Teil vorbehalten.
-        if !matches!(self.path.first().map(String::as_str), Some("nodes" | "cluster" | "storage")) {
+        let parts: Vec<&str> = self.path.iter().map(String::as_str).collect();
+        // Tickets und der zweite Faktor bleiben dem Rust-Teil vorbehalten.
+        if !matches!(parts[..], ["nodes" | "cluster" | "storage", ..] | ["access", "users" | "groups" | "roles" | "acl" | "domains" | "password", ..]) {
             return Err("Ungültige Anfrage".into());
         }
-        let parts: Vec<&str> = self.path.iter().map(String::as_str).collect();
         let form: Vec<(&str, &str)> = self.params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         let data = server.call(method, &parts, (!form.is_empty()).then_some(&form[..])).await?;
         if let (true, Some(task)) = (self.wait, data.as_str().filter(|d| d.starts_with("UPID:"))) {
@@ -444,6 +452,10 @@ mod tests {
                     no()
                 } else if line.starts_with("POST") {
                     if request.to_lowercase().contains("csrfpreventiontoken: csrf1") { ok(r#""UPID:pve:1:qmstart:100:a@pam:""#) } else { no() }
+                } else if line.contains("/verboten") {
+                    ("403 Forbidden", r#"{"data":null,"message":"Permission check failed (/access, Sys.Audit)\n"}"#.into())
+                } else if line.contains("/falsch") {
+                    ("400 Bad Request", r#"{"data":null,"message":"Parameter verification failed.\n","errors":{"roleid":"too short\n"}}"#.into())
                 } else if line.contains("/tasks/") {
                     ok(&format!(r#"{{"status":"stopped","exitstatus":"{exit}"}}"#))
                 } else {
@@ -504,16 +516,22 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn general_requests_cannot_reach_accounts() {
+    async fn general_requests_cannot_reach_tickets() {
         let (address, print, log) = fake("OK").await;
         let (_, server) = open(given(&address, &print, "root", "richtig")).await.unwrap();
         let ask = |method: &str, path: &[&str]| Request { method: method.into(), path: path.iter().map(|p| p.to_string()).collect(), params: vec![("a".into(), "b c".into())], wait: false };
-        for (method, path) in [("POST", vec!["access", "ticket"]), ("GET", vec!["access", "users"]), ("GET", vec!["nodes", ".."]), ("PATCH", vec!["nodes"]), ("GET", vec![])] {
+        for (method, path) in [("POST", vec!["access", "ticket"]), ("GET", vec!["access"]), ("GET", vec!["access", "tfa"]), ("POST", vec!["access", "openid", "login"]), ("GET", vec!["access", "users", "..", "ticket"]), ("GET", vec!["nodes", ".."]), ("PATCH", vec!["nodes"]), ("GET", vec![])] {
             assert!(ask(method, &path).send(&server).await.is_err(), "{method} {path:?}");
         }
         assert_eq!(log.lock().unwrap().len(), 1, "Nur die Anmeldung darf angekommen sein");
         ask("GET", &["nodes", "pve", "syslog"]).send(&server).await.unwrap();
         assert!(log.lock().unwrap()[1].starts_with("GET /api2/json/nodes/pve/syslog?a=b+c "));
+        ask("GET", &["access", "users", "a/b@pve"]).send(&server).await.unwrap();
+        assert!(log.lock().unwrap()[2].starts_with("GET /api2/json/access/users/a%2Fb@pve?"));
+        let denied = ask("GET", &["access", "roles", "verboten"]).send(&server).await.unwrap_err();
+        assert_eq!(denied, "Deinem Benutzer fehlt dafür die Berechtigung in Proxmox: /access, Sys.Audit");
+        let wrong = ask("GET", &["access", "roles", "falsch"]).send(&server).await.unwrap_err();
+        assert_eq!(wrong, "Proxmox meldet: Parameter verification failed. roleid: too short");
     }
 
     #[tokio::test]

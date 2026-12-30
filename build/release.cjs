@@ -62,7 +62,7 @@ const steps = {
       android: { url: `${site}/${apk}` },
     }, null, 2))
 
-    run('gh', 'release', 'create', `v${version}`, `release/${exe}`, `release/${apk}`, '--repo', repo, '--target', branch,
+    run('gh', 'release', 'create', `v${version}`, `release/${exe}`, `release/${apk}`, 'release/update.json', '--repo', repo, '--target', branch,
       '--title', `Proxmox App ${version}`, '--notes-file', 'release/notes.md')
   },
   // Lädt, was der Schritt github abgelegt hat, auf den Update-Server.

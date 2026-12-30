@@ -2,6 +2,39 @@
 
 Jede Version steht hier ausführlich, auch die kleinste. Der Eintrag erscheint so auch bei den GitHub-Releases. Ohne vollständigen Eintrag bricht die Veröffentlichung ab, siehe [docs/versionen.md](docs/versionen.md).
 
+## 0.6.0 (30.12.2026)
+
+Benutzer und Rechte lassen sich jetzt in der App verwalten, und die Community-Scripts sind eingebaut: App aussuchen, einstellen, installieren.
+
+### Hinzugefügt
+- Datacenter: Benutzer, Gruppen, Rollen, Berechtigungen, API-Tokens und Realms ansehen, anlegen, ändern und löschen
+- Passwörter für Benutzer in den Realms pve und pam ändern
+- LDAP, Active Directory und OpenID Connect als Realm einrichten, LDAP und Active Directory abgleichen
+- Knoten: über 800 Scripts von community-scripts.org mit Suche, Art und Kategorie. Bei Containern lassen sich Hostname, Kerne, Speicher, Festplatte, Speicherort und Netzwerk vorher einstellen
+
+### Geändert
+- Fehlt eine Berechtigung, nennt die App den Pfad und das Recht, sofern Proxmox es mitteilt
+- Bei falschen Angaben steht dabei, welches Feld gemeint ist
+
+### Technik
+- Der allgemeine Befehl im Rust-Teil lässt jetzt auch die Verwaltung unter access durch. Tickets, OpenID-Anmeldung und zweiter Faktor bleiben gesperrt
+- Der Katalog liegt als `src/scripts.json` in der App. `node build/scripts.cjs` erneuert ihn aus dem GitHub-Projekt der Community-Scripts (MIT-Lizenz). Ausgeführt wird immer das aktuelle Script von dort
+- Die App tippt den Befehl in die Shell des Knotens und zeigt ihn vorher an. Eingaben sind so maskiert, dass sie keine eigenen Befehle einschleusen können
+- Neue Versionen kann jetzt auch GitHub bauen und signieren. Der Update-Server holt sie sich dann selbst ab
+- Gelöscht wird erst, wenn der Name eingetippt ist. Einzelne Berechtigungen brauchen nur eine Rückfrage
+
+### Geprüft
+- Automatische Tests, auch dass Tickets und zweiter Faktor gesperrt bleiben und Eingaben keine Befehle einschleusen
+- Alle Angaben, die die neuen Ansichten senden, gegen die offizielle Beschreibung der Proxmox-Schnittstelle
+- Alle neuen Ansichten mit Beispieldaten, die wichtigsten auch in Desktop- und Handygröße
+- Nicht geprüft: Rechteverwaltung und Scripts an einem echten Proxmox, die gebaute Windows-App, die APK und der Bau auf GitHub
+
+### Bekannte Grenzen
+- Scripts laufen nur mit der Anmeldung als root@pam. Schließt sich die App oder bricht die Verbindung ab, bricht auch das Script ab
+- Zusätze, die in einen bestehenden Container gehören, fehlen im Katalog
+- Der zweite Faktor von Benutzern lässt sich noch nicht verwalten, bei Realms nur Kommentar und Vorauswahl ändern
+- Noch nicht in der App: VMs und Container anlegen oder löschen, Hardware ändern, Klonen und Migrieren, Wiederherstellen, Firewall, HA, Netzwerk, Updates der Knoten
+
 ## 0.5.0 (30.12.2026)
 
 Die App hat jetzt eine Konsole. VMs zeigen ihren Bildschirm, Container und Knoten ein Terminal, wie im Webpanel.

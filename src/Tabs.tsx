@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { api, type Guest, type Node } from './platform'
 
 const size = (bytes = 0) => `${(bytes / 1024 ** 3).toLocaleString('de-DE', { maximumFractionDigits: 2 })} GiB`
-const date = (seconds?: number) => (seconds ? new Date(seconds * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '-')
+export const date = (seconds?: number) => (seconds ? new Date(seconds * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '-')
 const path = (g: Guest) => ['nodes', g.node, g.type, g.vmid]
 
 /** Lädt beim Öffnen und auf Wunsch neu. */
-function useData<T>(key: (string | number)[], params: Record<string, string | number> = {}) {
+export function useData<T>(key: (string | number)[], params: Record<string, string | number> = {}) {
   const [data, setData] = useState<T>()
   const [error, setError] = useState('')
   const id = JSON.stringify([key, params])
@@ -19,7 +19,7 @@ function useData<T>(key: (string | number)[], params: Record<string, string | nu
 }
 
 /** Führt einen Auftrag aus, zeigt dabei den Stand und lädt danach neu. */
-function useAction(after: () => unknown) {
+export function useAction(after: () => unknown) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; bad: boolean }>()
   async function run(work: () => Promise<unknown>, done: string) {
@@ -32,7 +32,7 @@ function useAction(after: () => unknown) {
   return { busy, run, note }
 }
 
-function Card({ title, tools, error, children }: { title: string; tools?: ReactNode; error?: string; children?: ReactNode }) {
+export function Card({ title, tools, error, children }: { title: string; tools?: ReactNode; error?: string; children?: ReactNode }) {
   return (
     <div className="card">
       <div className="head"><h2>{title}</h2>{tools}</div>

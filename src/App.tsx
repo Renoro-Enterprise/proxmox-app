@@ -27,7 +27,7 @@ export function App() {
         </>}
       </header>
       <UpdateCard {...update} />
-      {account?.connected ? <Panel onExpired={reload} /> : account !== undefined && <Login last={account} notice={notice} onDone={() => reload()} />}
+      {account?.connected ? <Panel user={account.user} onExpired={reload} /> : account !== undefined && <Login last={account} notice={notice} onDone={() => reload()} />}
       <footer><UpdateLine {...update} /></footer>
     </>
   )

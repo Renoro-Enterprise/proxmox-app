@@ -13,7 +13,9 @@ const encoder = new TextEncoder()
 /** Das Format von Proxmox: "0:Länge:Daten" tippt, "1:Spalten:Zeilen:" meldet die Größe, "2" hält die Verbindung. */
 const typed = (text: string) => `0:${encoder.encode(text).length}:${text}`
 
-export function Console({ target, title, onClose }: { target: Target; title: string; onClose(): void }) {
+/** run ist ein Befehl, den das Terminal einmal nach dem Öffnen ausführt. */
+export function Console({ target, title, run, onClose }: { target: Target; title: string; run?: string; onClose(): void }) {
+  const pending = useRef(run)
   const dialog = useRef<HTMLDialogElement>(null)
   const screen = useRef<HTMLDivElement>(null)
   const hidden = useRef<HTMLTextAreaElement>(null)
@@ -26,7 +28,8 @@ export function Console({ target, title, onClose }: { target: Target; title: str
   useEffect(() => {
     dialog.current?.showModal()
     // Die Zurück-Taste am Handy wechselt die Auswahl, dann muss auch die Konsole zu.
-    const back = () => dialog.current?.close()
+    // Läuft ein Script, bleibt sie offen: Schließen würde es mittendrin abbrechen.
+    const back = () => { if (!run) dialog.current?.close() }
     addEventListener('hashchange', back)
     return () => removeEventListener('hashchange', back)
   }, [])
@@ -68,6 +71,8 @@ export function Console({ target, title, onClose }: { target: Target; title: str
         const resize = () => { fit.fit(); opened.send(encoder.encode(`1:${terminal.cols}:${terminal.rows}:`)) }
         resize()
         terminal.onData(send.current)
+        // Nur beim ersten Mal, sonst startete "Neu verbinden" das Script noch einmal.
+        if (pending.current) { send.current(`${pending.current}\r`); pending.current = undefined }
         const observer = new ResizeObserver(resize)
         observer.observe(box)
         const alive = setInterval(() => opened.send(encoder.encode('2')), 30_000)
@@ -117,7 +122,7 @@ export function Console({ target, title, onClose }: { target: Target; title: str
           <button onClick={() => hidden.current?.focus()}><Keyboard size={16} aria-hidden />Tastatur</button>
           <button onClick={() => vnc.current?.sendCtrlAltDel()}>Strg+Alt+Entf</button>
         </> : terminalKeys.map(([label, sequence]) => <button key={label} onClick={() => send.current(sequence)}>{label}</button>)}
-        <button className="close" aria-label="Konsole schließen" onClick={() => dialog.current?.close()}><X size={18} aria-hidden /></button>
+        <button className="close" aria-label="Konsole schließen" onClick={() => (!run || status || confirm('Terminal schließen? Läuft das Script noch, bricht es mittendrin ab.')) && dialog.current?.close()}><X size={18} aria-hidden /></button>
       </div>
       {status && <div className="consolestate" role="status">{status}{status !== 'Verbindet' && <button onClick={() => setAttempt((n) => n + 1)}>Neu verbinden</button>}</div>}
       <div className="screen" ref={screen} />

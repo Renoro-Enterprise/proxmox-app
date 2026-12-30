@@ -24,8 +24,32 @@ Host proxmox-app-updates
 
 Danach lädt `npm run release server` die zuletzt veröffentlichte Version hoch.
 
+## Veröffentlichen über GitHub
+
+So braucht niemand Schlüssel oder Werkzeuge auf dem eigenen PC. GitHub baut und signiert beide Apps und legt das Release an, der Container holt es sich innerhalb von etwa 5 Minuten selbst.
+
+**Einmal: Schlüssel hinterlegen.** Das macht, wer den Ordner `signing` hat, im Projektordner in PowerShell:
+
+```powershell
+Get-Content -Raw signing\updater.key | gh secret set UPDATER_KEY
+Get-Content -Raw signing\updater.properties | gh secret set UPDATER_PROPERTIES
+Get-Content -Raw signing\keystore.properties | gh secret set KEYSTORE_PROPERTIES
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\signing\proxmox-app.keystore")) | gh secret set KEYSTORE_BASE64
+```
+
+**Einmal: Container einrichten.**
+
+1. Auf GitHub ein Fine-grained Token anlegen: Resource owner Renoro-Enterprise, nur das Repository proxmox-app, nur Contents mit Read-only. Läuft es ab, holt der Container nichts mehr.
+2. `update-server/pull.sh` in den Container kopieren und dort als root `sh pull.sh einrichten` ausführen. Es fragt nach dem Token.
+
+**Jede Version:** auf GitHub unter Actions „Veröffentlichen“ öffnen, Run workflow wählen und den Branch `release/x.y.z` angeben. Der Ablauf muss dafür auch auf `main` liegen.
+
+Ob das Abholen klappt, zeigt im Container `journalctl -u proxmox-app-pull`.
+
 ## Sicherheit
 
 - Windows installiert nur Pakete, die mit dem Schlüssel aus `signing` signiert sind. Android nimmt nur Updates mit derselben Signatur wie die installierte App. Wer den Server übernimmt, kann also keine fremde App unterschieben.
 - Der Benutzer `updates` hat kein Passwort und darf nur `/srv/updates` beschreiben.
+- Die Schlüssel liegen bei GitHub als Secrets und lassen sich dort nicht mehr auslesen. Wer Schreibrechte am Repository hat, könnte sie aber über einen eigenen Ablauf abgreifen.
+- Das Token im Container kann nur dieses Repository lesen.
 - Die Dateien sind für jeden abrufbar, der die Adresse kennt.

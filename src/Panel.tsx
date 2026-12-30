@@ -1,7 +1,9 @@
 import { Box, ChevronLeft, CircleCheck, CircleX, LoaderCircle, Monitor, Play, Power, RotateCw, Server, Square, SquareTerminal, Warehouse } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { api, overview, power, type Action, type Guest, type Node, type Resource, type Target, type Task } from './platform'
+import { Groups, Permissions, Realms, Roles, Tokens, Users } from './Access'
 import { Console } from './Console'
+import { Scripts } from './Scripts'
 import { Backups, Config, Graphs, Services, Snapshots, Storage, Syslog, TaskLog } from './Tabs'
 
 const PAUSE = 5000
@@ -12,7 +14,8 @@ const taskNames: Record<string, string> = {
   vzdump: 'Sicherung', qmsnapshot: 'VM-Snapshot', vzsnapshot: 'CT-Snapshot', qmrollback: 'VM zurücksetzen', vzrollback: 'CT zurücksetzen', qmdelsnapshot: 'VM-Snapshot löschen', vzdelsnapshot: 'CT-Snapshot löschen', qmconfig: 'VM konfigurieren', srvrestart: 'Dienst neu starten', vncproxy: 'Konsole', vncshell: 'Shell', aptupdate: 'Paketliste aktualisieren', startall: 'Alle starten', stopall: 'Alle stoppen',
 }
 const guestTabs = ['Übersicht', 'Konfiguration', 'Snapshots', 'Sicherungen']
-const nodeTabs = ['Übersicht', 'Speicher', 'Dienste', 'Protokoll']
+const nodeTabs = ['Übersicht', 'Speicher', 'Dienste', 'Protokoll', 'Scripts']
+const centerTabs = ['Übersicht', 'Benutzer', 'Gruppen', 'Rollen', 'Berechtigungen', 'API-Tokens', 'Realms']
 const isNode = (r: Resource): r is Node => r.type === 'node'
 const isGuest = (r: Resource): r is Guest => (r.type === 'qemu' || r.type === 'lxc') && !r.template
 const id = (guest: Guest) => `${guest.type}/${guest.vmid}`
@@ -40,7 +43,7 @@ function Meter({ label, used, text }: { label: string; used: number; text: strin
   )
 }
 
-export function Panel({ onExpired }: { onExpired(why: string): void }) {
+export function Panel({ user, onExpired }: { user: string; onExpired(why: string): void }) {
   const [nodes, setNodes] = useState<Node[]>([])
   const [guests, setGuests] = useState<Guest[]>()
   const [tasks, setTasks] = useState<Task[]>([])
@@ -52,7 +55,7 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
   const [tab, setTab] = useState('Übersicht')
   const [log, setLog] = useState<{ upid: string; node: string; title: string }>()
   const content = useRef<HTMLElement>(null)
-  const [shell, setShell] = useState<{ target: Target; title: string }>()
+  const [shell, setShell] = useState<{ target: Target; title: string; run?: string }>()
   // Jede Auswahl beginnt oben mit der Übersicht.
   useEffect(() => { setTab('Übersicht'); window.scrollTo(0, 0) }, [chosen])
 
@@ -100,7 +103,7 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
   const guest = guests.find((g) => id(g) === chosen)
   const node = nodes.find((n) => `node/${n.node}` === chosen)
   const listed = node ? guests.filter((g) => g.node === node.node) : guests
-  const tabs = guest ? guestTabs : node ? nodeTabs : []
+  const tabs = guest ? guestTabs : node ? nodeTabs : centerTabs
   const open = (key: string) => ({ href: `#${key}`, 'aria-current': chosen === key ? ('page' as const) : undefined })
 
   return (
@@ -137,7 +140,7 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
         {offline && <p className="error" role="alert">{offline} Die Anzeige ist nicht aktuell.</p>}
         {guest && failed[id(guest)] && <p className="error" role="alert">{failed[id(guest)]}</p>}
 
-        {!!tabs.length && <div className="tabs" role="tablist">{tabs.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>}
+        <div className="tabs" role="tablist">{tabs.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
 
         {guest ? <>
           {tab === 'Übersicht' && <><Summary title="Übersicht" status={busy[id(guest)] ? 'Auftrag läuft' : states[guest.status] ?? guest.status} of={guest} /><Graphs of={guest} /></>}
@@ -148,6 +151,14 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
           {tab === 'Speicher' && <Storage node={node.node} />}
           {tab === 'Dienste' && <Services node={node.node} />}
           {tab === 'Protokoll' && <Syslog node={node.node} />}
+          {tab === 'Scripts' && <Scripts node={node.node} user={user} onRun={(run, title) => setShell({ target: { node: node.node, kind: 'node' }, title, run })} />}
+        </> : !node && tab !== 'Übersicht' ? <>
+          {tab === 'Benutzer' && <Users />}
+          {tab === 'Gruppen' && <Groups />}
+          {tab === 'Rollen' && <Roles />}
+          {tab === 'Berechtigungen' && <Permissions paths={['/', '/access', '/nodes', ...names.map((n) => `/nodes/${n}`), '/pool', '/sdn', '/storage', '/vms', ...guests.map((g) => `/vms/${g.vmid}`)]} />}
+          {tab === 'API-Tokens' && <Tokens />}
+          {tab === 'Realms' && <Realms />}
         </> : <>
           {node && <><Summary title="Übersicht" status={states[node.status] ?? node.status} of={node} /><Graphs of={node} />
             <div className="actions left">

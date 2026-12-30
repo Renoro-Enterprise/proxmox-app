@@ -1,0 +1,90 @@
+# Baut, signiert und veröffentlicht die Version des gewählten Branches. Start von Hand: Actions, Veröffentlichen, Run workflow.
+# CT 112 holt sich das Release danach selbst, siehe docs/update-server.md.
+name: Veröffentlichen
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: release
+
+jobs:
+  windows:
+    if: startsWith(github.ref_name, 'release/')
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Schlüssel ablegen
+        env:
+          KEY: ${{ secrets.UPDATER_KEY }}
+          PROPERTIES: ${{ secrets.UPDATER_PROPERTIES }}
+        run: |
+          mkdir signing
+          printf '%s' "${KEY:?Das Secret UPDATER_KEY fehlt}" > signing/updater.key
+          printf '%s' "${PROPERTIES:?Das Secret UPDATER_PROPERTIES fehlt}" > signing/updater.properties
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm test
+      - run: npm run release windows
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: src-tauri/target/release/bundle/nsis/
+          if-no-files-found: error
+          retention-days: 1
+
+  android:
+    if: startsWith(github.ref_name, 'release/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Schlüssel ablegen
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
+          PROPERTIES: ${{ secrets.KEYSTORE_PROPERTIES }}
+        run: |
+          mkdir signing
+          printf '%s' "${KEYSTORE:?Das Secret KEYSTORE_BASE64 fehlt}" | base64 --decode --ignore-garbage > signing/proxmox-app.keystore
+          printf '%s' "${PROPERTIES:?Das Secret KEYSTORE_PROPERTIES fehlt}" > signing/keystore.properties
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: rustup target add aarch64-linux-android armv7-linux-androideabi
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: NDK_HOME="$ANDROID_NDK_HOME" npm run release android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: src-tauri/target/release/bundle/nsis/
+      - uses: actions/download-artifact@v8
+        with:
+          name: android
+          path: src-tauri/gen/android/app/build/outputs/apk/universal/release/
+      - run: node build/release.cjs github
+        env:
+          GH_TOKEN: ${{ github.token }}

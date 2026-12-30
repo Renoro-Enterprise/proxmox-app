@@ -49,8 +49,15 @@ footer { border-top: 1px solid var(--line); color: var(--muted); justify-content
 .window > h1, .window > h2 { padding: 20px 20px 0; font-size: 20px; line-height: 1.25; letter-spacing: -0.015em; overflow-wrap: anywhere; }
 .window .body { padding: 16px 20px; }
 .window .body > :last-child { margin-bottom: 0; }
-.window .bar { display: flex; gap: 8px; padding: 0 20px 20px; }
+.window.form { width: min(560px, calc(100vw - 24px)); }
+.window.form .body { max-height: calc(100dvh - 220px); overflow: auto; overscroll-behavior: contain; }
+.window .bar { display: flex; gap: 8px; padding: 12px 20px 20px; }
 .window .bar button { flex: 1; min-height: 44px; border-radius: 12px; }
+label.check { display: flex; min-height: 32px; margin: 0; }
+label.check input { width: 18px; min-height: 18px; flex: none; accent-color: var(--fill); }
+fieldset { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+legend { padding: 0 0 4px; color: var(--muted); }
+label > div { min-width: 0; }
 label { display: grid; grid-template-columns: 108px 1fr; align-items: center; gap: 10px; margin-bottom: 10px; }
 input, select { width: 100%; min-width: 0; min-height: 40px; padding: 8px 12px; }
 select { appearance: auto; }
@@ -68,7 +75,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.35); backdrop-filter: blur(6px); }
 .panel { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 8px; grid-template: minmax(0, 1fr) 176px / 264px minmax(0, 1fr); }
 .tree, .log, .box, .grid, .card { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); }
 .tree { overflow: auto; padding: 6px; }
-.tree h2, .log h2, .box h2, .card h2 { padding: 10px 14px; }
+.tree h2, .log h2, .box h2, .head h2 { padding: 10px 14px; }
 .tree h2 { padding: 8px 8px 6px; color: var(--muted); font-weight: 600; }
 .tree ul { list-style: none; margin: 0; padding: 0; }
 .tree a { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color 0.2s var(--ease); }
@@ -138,6 +145,10 @@ textarea { width: 100%; font: inherit; color: inherit; background: var(--field);
 .rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .rows li > div { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .rows small { color: var(--muted); font-size: 13px; }
+.rows.long li { content-visibility: auto; contain-intrinsic-size: auto 72px; }
+.filter { flex-wrap: wrap; }
+.filter input { flex: 1 1 220px; }
+.filter select { flex: 1 1 140px; width: auto; }
 .good { color: var(--good) !important; }
 .danger { color: var(--bad); }
 .actions.left { margin: 0; flex: none; }
