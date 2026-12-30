@@ -2,6 +2,35 @@
 
 Jede Version steht hier ausführlich, auch die kleinste. Der Eintrag erscheint so auch bei den GitHub-Releases. Ohne vollständigen Eintrag bricht die Veröffentlichung ab, siehe [docs/versionen.md](docs/versionen.md).
 
+## 0.4.0 (30.12.2026)
+
+Mehr vom Webpanel in der App: Verlaufsdiagramme, Konfiguration, Snapshots, Sicherungen, Aufgabenprotokolle und die wichtigsten Werkzeuge für Knoten. Außerdem ist das Scrollen am Handy repariert.
+
+### Hinzugefügt
+- VMs und Container: Verlauf von CPU, Arbeitsspeicher und Netzwerk über Stunde, Tag oder Woche
+- Konfiguration ansehen, Name, Kerne, Speicher, Autostart und Notizen ändern
+- Snapshots erstellen, zurücksetzen und löschen
+- Sicherungen ansehen und sofort starten
+- Aufgabenprotokoll lesen, mit einem Tipp auf die Aufgabe
+- Knoten: Speicherbelegung, Dienste neu starten, Systemprotokoll, neu starten und herunterfahren
+
+### Behoben
+- Am Handy scrollt die Seite jetzt als Ganzes. Vorher gab es mehrere kleine Scrollflächen ineinander, die ruckelten
+
+### Technik
+- Ein allgemeiner Befehl im Rust-Teil, der nur Pfade unter nodes, cluster und storage durchlässt. Konten und Tickets sind damit von der Oberfläche aus nicht erreichbar
+- Beim Speichern gehen nur geänderte Werte an Proxmox, mit Prüfsumme gegen Überschreiben fremder Änderungen
+- Der Weichzeichner ist am Handy abgeschaltet
+
+### Geprüft
+- Automatische Tests, auch dass Konten über den allgemeinen Befehl nicht erreichbar sind
+- Alle neuen Ansichten mit Beispieldaten in Desktop- und Handygröße
+- Die Windows-App gegen ein nachgestelltes Proxmox
+- Nicht geprüft: die neuen Ansichten an einem echten Proxmox und das Scrollen auf einem echten Handy
+
+### Bekannte Grenzen
+- Noch nicht in der App: Konsole, VMs und Container anlegen oder löschen, Hardware ändern, Klonen und Migrieren, Wiederherstellen, Firewall, Benutzer und Rechte, HA, Netzwerk, Updates der Knoten
+
 ## 0.3.1 (30.12.2026)
 
 Behebt die Anmeldung an Servern auf Port 443, etwa hinter einem Proxy im Internet. Wer so verbindet, konnte sich in 0.2.0 und 0.3.0 nicht anmelden.

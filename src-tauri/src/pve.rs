@@ -57,19 +57,25 @@ impl Server {
     }
 
     async fn call(&self, method: Method, parts: &[&str], form: Option<&[(&str, &str)]>) -> Result<Value, String> {
-        let url = address::api(&self.login.server, parts)?;
+        let mut url = address::api(&self.login.server, parts)?;
+        // Bei der Anmeldung selbst darf kein altes Ticket mitgehen.
+        let signing_in = parts == ["access", "ticket"];
+        // Lesen und Löschen tragen ihre Angaben in der Adresse, alles andere als Formular.
+        let in_url = method == Method::GET || method == Method::DELETE;
+        if let Some(form) = form.filter(|_| in_url) {
+            url.query_pairs_mut().extend_pairs(form);
+        }
         let mut request = self.http.request(method.clone(), url);
         {
             let auth = self.auth.lock().unwrap();
-            // Bei der Anmeldung selbst darf kein altes Ticket mitgehen.
-            if !auth.ticket.is_empty() && form.is_none() {
+            if !auth.ticket.is_empty() && !signing_in {
                 request = request.header(COOKIE, format!("PVEAuthCookie={}", auth.ticket));
                 if method != Method::GET {
                     request = request.header("CSRFPreventionToken", &auth.csrf);
                 }
             }
         }
-        if let Some(form) = form {
+        if let Some(form) = form.filter(|_| !in_url) {
             request = request.form(form);
         }
         let reply = request.send().await.map_err(|e| {
@@ -87,7 +93,7 @@ impl Server {
         match status {
             StatusCode::OK if data.get("data").is_some() => Ok(data["data"].take()),
             StatusCode::OK => Err("Unter dieser Adresse antwortet kein Proxmox.".into()),
-            StatusCode::UNAUTHORIZED if form.is_some() => Err("Anmeldung fehlgeschlagen. Prüfe Benutzername, Passwort und Realm.".into()),
+            StatusCode::UNAUTHORIZED if signing_in => Err("Anmeldung fehlgeschlagen. Prüfe Benutzername, Passwort und Realm.".into()),
             StatusCode::UNAUTHORIZED => Err(EXPIRED.into()),
             StatusCode::FORBIDDEN => Err("Deinem Benutzer fehlt dafür die Berechtigung in Proxmox.".into()),
             // Cloudflare meldet so, dass dahinter niemand antwortet.
@@ -144,8 +150,12 @@ impl Server {
     async fn power(&self, order: &Order) -> Result<(), String> {
         let task = self.call(Method::POST, &["nodes", &order.node, order.kind.path(), &order.vmid.to_string(), "status", order.action.path()], None).await?;
         let task = task.as_str().ok_or("Proxmox hat den Auftrag nicht bestätigt.")?;
+        self.wait(&order.node, task).await
+    }
+
+    async fn wait(&self, node: &str, task: &str) -> Result<(), String> {
         for _ in 0..TASK_SECONDS {
-            let state = self.get(&["nodes", &order.node, "tasks", task, "status"]).await?;
+            let state = self.get(&["nodes", node, "tasks", task, "status"]).await?;
             if state["status"] == "stopped" {
                 let result = state["exitstatus"].as_str().unwrap_or("unbekannt");
                 // Warnungen heißen: Es hat geklappt, im Protokoll steht aber etwas.
@@ -310,6 +320,48 @@ pub async fn overview(session: State<'_, Session>, settings: State<'_, Settings>
     Ok(Overview { resources, tasks })
 }
 
+#[derive(Deserialize)]
+pub struct Request {
+    method: String,
+    /// Die Teile des Pfads einzeln, jeder wird für sich maskiert.
+    path: Vec<String>,
+    #[serde(default)]
+    params: Vec<(String, String)>,
+    /// Auf die Aufgabe warten, die Proxmox dafür startet.
+    #[serde(default)]
+    wait: bool,
+}
+
+impl Request {
+    async fn send(&self, server: &Server) -> Result<Value, String> {
+        let method = match self.method.as_str() {
+            "GET" => Method::GET,
+            "POST" => Method::POST,
+            "PUT" => Method::PUT,
+            "DELETE" => Method::DELETE,
+            _ => return Err("Ungültige Anfrage".into()),
+        };
+        // Konten und Tickets bleiben dem Rust-Teil vorbehalten.
+        if !matches!(self.path.first().map(String::as_str), Some("nodes" | "cluster" | "storage")) {
+            return Err("Ungültige Anfrage".into());
+        }
+        let parts: Vec<&str> = self.path.iter().map(String::as_str).collect();
+        let form: Vec<(&str, &str)> = self.params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        let data = server.call(method, &parts, (!form.is_empty()).then_some(&form[..])).await?;
+        if let (true, Some(task)) = (self.wait, data.as_str().filter(|d| d.starts_with("UPID:"))) {
+            let node = task.split(':').nth(1).unwrap_or_default();
+            server.wait(node, task).await?;
+        }
+        Ok(data)
+    }
+}
+
+#[tauri::command]
+pub async fn api(session: State<'_, Session>, settings: State<'_, Settings>, request: Request) -> Result<Value, String> {
+    let server = session.server()?;
+    session.check(&settings, request.send(&server).await)
+}
+
 /// Kehrt erst zurück, wenn Proxmox den Auftrag beendet hat.
 #[tauri::command]
 pub async fn power(session: State<'_, Session>, settings: State<'_, Settings>, order: Order) -> Result<(), String> {
@@ -433,6 +485,19 @@ mod tests {
         assert!(!server.renew().await.unwrap());
         assert_eq!(log.lock().unwrap().len(), 1);
         assert_eq!(stored("PVE:alt").renew().await.unwrap_err(), EXPIRED);
+    }
+
+    #[tokio::test]
+    async fn general_requests_cannot_reach_accounts() {
+        let (address, print, log) = fake("OK").await;
+        let (_, server) = open(given(&address, &print, "root", "richtig")).await.unwrap();
+        let ask = |method: &str, path: &[&str]| Request { method: method.into(), path: path.iter().map(|p| p.to_string()).collect(), params: vec![("a".into(), "b c".into())], wait: false };
+        for (method, path) in [("POST", vec!["access", "ticket"]), ("GET", vec!["access", "users"]), ("GET", vec!["nodes", ".."]), ("PATCH", vec!["nodes"]), ("GET", vec![])] {
+            assert!(ask(method, &path).send(&server).await.is_err(), "{method} {path:?}");
+        }
+        assert_eq!(log.lock().unwrap().len(), 1, "Nur die Anmeldung darf angekommen sein");
+        ask("GET", &["nodes", "pve", "syslog"]).send(&server).await.unwrap();
+        assert!(log.lock().unwrap()[1].starts_with("GET /api2/json/nodes/pve/syslog?a=b+c "));
     }
 
     #[tokio::test]

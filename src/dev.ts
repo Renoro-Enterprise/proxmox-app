@@ -19,9 +19,24 @@ export function fake() {
   const tasks: any[] = [{ upid: 'a', node: 'pve1', type: 'vzdump', id: '101', user: 'root@pam', starttime: now() - 7200, endtime: now() - 7100, status: 'OK' }]
   const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
   const keep = (next: any) => { account = next; localStorage.setItem('dev-account', JSON.stringify(next)) }
+  const snapshots: any[] = [{ name: 'vor_update', snaptime: now() - 86400, description: 'vor dem Upgrade' }, { name: 'current' }]
+  const rrd = Array.from({ length: 60 }, (_, i) => ({ time: i, cpu: 0.2 + 0.15 * Math.sin(i / 5), mem: (3 + Math.sin(i / 9)) * GB, maxmem: 8 * GB, memused: 40 * GB, memtotal: 64 * GB, netin: 20000 + 15000 * Math.sin(i / 3) }))
+  function answer({ method, path, params }: any) {
+    const q = Object.fromEntries(params), at = path.join('/'), last = path.at(-1)
+    if (last === 'rrddata') return rrd
+    if (last === 'config') return method === 'GET' ? { name: 'windows-test', hostname: 'proxy', cores: 4, memory: 8192, onboot: 1, digest: 'abc', net0: 'virtio=BC:24:11:00:00:01,bridge=vmbr0', scsi0: 'local-lvm:vm-110-disk-0,size=64G' } : null
+    if (last === 'snapshot') { if (method === 'POST') snapshots.push({ name: q.snapname, snaptime: now() }); return snapshots }
+    if (method === 'DELETE') { snapshots.splice(snapshots.findIndex((s) => s.name === last), 1); return null }
+    if (last === 'content') return [{ volid: 'pbs:backup/vzdump-qemu-110.vma.zst', ctime: now() - 3600, size: 8 * GB }]
+    if (last === 'storage') return [{ storage: 'local-lvm', type: 'lvmthin', active: 1, used: 17 * GB, total: 75 * GB }, { storage: 'pbs', type: 'pbs', active: 0 }]
+    if (last === 'services') return [{ service: 'pveproxy', name: 'pveproxy', desc: 'PVE API Proxy Server', state: 'running' }, { service: 'corosync', name: 'corosync', desc: 'Cluster Engine', state: 'dead' }]
+    if (at.endsWith('syslog') || last === 'log') return Array.from({ length: 40 }, (_, n) => ({ n, t: `Dec 30 12:00:${String(n).padStart(2, '0')} pve1 pvedaemon[1]: Beispielzeile ${n}` }))
+    return 'ok'
+  }
   mockIPC(async (command, args: any) => {
     await wait(250)
     switch (command) {
+      case 'api': return structuredClone(answer(args.request))
       case 'saved': return account
       case 'probe': return args.fingerprint
         ? { state: 'ready', server: `https://${args.address.replace(/^https:\/\//, '')}`, realms: [{ realm: 'pam', comment: 'Linux PAM standard authentication' }, { realm: 'pve', comment: 'Proxmox VE authentication server', default: 1 }] }
@@ -46,7 +61,7 @@ export function fake() {
         data.find((g) => g.vmid === vmid).status = ['shutdown', 'stop'].includes(action) ? 'stopped' : 'running'
         return
       }
-      case 'check_update': return { version: '0.4.0', changes: '- SSH-Terminal direkt in der App' }
+      case 'check_update': return { version: '0.5.0', changes: '- SSH-Terminal direkt in der App' }
       case 'install_update': await wait(1500); throw 'Das Update ist fehlgeschlagen: Beispiel'
     }
   })

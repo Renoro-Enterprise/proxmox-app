@@ -1,14 +1,17 @@
 import { Box, ChevronLeft, CircleCheck, CircleX, LoaderCircle, Monitor, Play, Power, RotateCw, Server, Square, Warehouse } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { overview, power, type Action, type Guest, type Node, type Resource, type Task } from './platform'
+import { api, overview, power, type Action, type Guest, type Node, type Resource, type Task } from './platform'
+import { Backups, Config, Graphs, Services, Snapshots, Storage, Syslog, TaskLog } from './Tabs'
 
 const PAUSE = 5000
 const states: Record<string, string> = { running: 'läuft', stopped: 'gestoppt', paused: 'pausiert', suspended: 'pausiert', online: 'online', offline: 'offline', unknown: 'unbekannt' }
 const taskNames: Record<string, string> = {
   qmstart: 'VM starten', qmshutdown: 'VM herunterfahren', qmreboot: 'VM neu starten', qmstop: 'VM stoppen',
   vzstart: 'CT starten', vzshutdown: 'CT herunterfahren', vzreboot: 'CT neu starten', vzstop: 'CT stoppen',
-  vzdump: 'Sicherung', vncproxy: 'Konsole', vncshell: 'Shell', aptupdate: 'Paketliste aktualisieren', startall: 'Alle starten', stopall: 'Alle stoppen',
+  vzdump: 'Sicherung', qmsnapshot: 'VM-Snapshot', vzsnapshot: 'CT-Snapshot', qmrollback: 'VM zurücksetzen', vzrollback: 'CT zurücksetzen', qmdelsnapshot: 'VM-Snapshot löschen', vzdelsnapshot: 'CT-Snapshot löschen', qmconfig: 'VM konfigurieren', srvrestart: 'Dienst neu starten', vncproxy: 'Konsole', vncshell: 'Shell', aptupdate: 'Paketliste aktualisieren', startall: 'Alle starten', stopall: 'Alle stoppen',
 }
+const guestTabs = ['Übersicht', 'Konfiguration', 'Snapshots', 'Sicherungen']
+const nodeTabs = ['Übersicht', 'Speicher', 'Dienste', 'Protokoll']
 const isNode = (r: Resource): r is Node => r.type === 'node'
 const isGuest = (r: Resource): r is Guest => (r.type === 'qemu' || r.type === 'lxc') && !r.template
 const id = (guest: Guest) => `${guest.type}/${guest.vmid}`
@@ -45,6 +48,11 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
   const [failed, setFailed] = useState<Record<string, string>>({})
   const [asking, setAsking] = useState<{ guest: Guest; action: Exclude<Action, 'start'> }>()
   const chosen = useSelection()
+  const [tab, setTab] = useState('Übersicht')
+  const [log, setLog] = useState<{ upid: string; node: string; title: string }>()
+  const content = useRef<HTMLElement>(null)
+  // Jede Auswahl beginnt oben mit der Übersicht.
+  useEffect(() => { setTab('Übersicht'); window.scrollTo(0, 0) }, [chosen])
 
   const load = useCallback(async () => {
     try {
@@ -90,6 +98,7 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
   const guest = guests.find((g) => id(g) === chosen)
   const node = nodes.find((n) => `node/${n.node}` === chosen)
   const listed = node ? guests.filter((g) => g.node === node.node) : guests
+  const tabs = guest ? guestTabs : node ? nodeTabs : []
   const open = (key: string) => ({ href: `#${key}`, 'aria-current': chosen === key ? ('page' as const) : undefined })
 
   return (
@@ -111,7 +120,7 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
         })}
       </nav>
 
-      <section className="content" key={chosen}>
+      <section className="content" key={chosen} ref={content}>
         <div className="titlebar">
           <a className="back" href="#" aria-label="Zurück zur Serveransicht"><ChevronLeft size={20} aria-hidden /></a>
           <h1>{guest ? `${guest.type === 'lxc' ? 'Container' : 'Virtuelle Maschine'} ${guest.vmid} (${guest.name ?? ''}) auf Knoten ${guest.node}` : node ? `Knoten ${node.node}` : 'Datacenter'}</h1>
@@ -125,8 +134,23 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
         {offline && <p className="error" role="alert">{offline} Die Anzeige ist nicht aktuell.</p>}
         {guest && failed[id(guest)] && <p className="error" role="alert">{failed[id(guest)]}</p>}
 
-        {guest ? <Summary title="Übersicht" status={busy[id(guest)] ? 'Auftrag läuft' : states[guest.status] ?? guest.status} of={guest} /> : <>
-          {node && <Summary title="Übersicht" status={states[node.status] ?? node.status} of={node} />}
+        {!!tabs.length && <div className="tabs" role="tablist">{tabs.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>}
+
+        {guest ? <>
+          {tab === 'Übersicht' && <><Summary title="Übersicht" status={busy[id(guest)] ? 'Auftrag läuft' : states[guest.status] ?? guest.status} of={guest} /><Graphs of={guest} /></>}
+          {tab === 'Konfiguration' && <Config guest={guest} />}
+          {tab === 'Snapshots' && <Snapshots guest={guest} />}
+          {tab === 'Sicherungen' && <Backups guest={guest} />}
+        </> : node && tab !== 'Übersicht' ? <>
+          {tab === 'Speicher' && <Storage node={node.node} />}
+          {tab === 'Dienste' && <Services node={node.node} />}
+          {tab === 'Protokoll' && <Syslog node={node.node} />}
+        </> : <>
+          {node && <><Summary title="Übersicht" status={states[node.status] ?? node.status} of={node} /><Graphs of={node} />
+            <div className="actions left">
+              <button onClick={() => confirm(`Knoten ${node.node} neu starten? Alle VMs und Container darauf werden beendet.`) && api('POST', ['nodes', node.node, 'status'], { command: 'reboot' }).catch((e) => setOffline(String(e)))}>Knoten neu starten</button>
+              <button className="danger" onClick={() => confirm(`Knoten ${node.node} herunterfahren? Er lässt sich danach nur am Gerät oder per Wake-on-LAN einschalten.`) && api('POST', ['nodes', node.node, 'status'], { command: 'shutdown' }).catch((e) => setOffline(String(e)))}>Knoten herunterfahren</button>
+            </div></>}
           <div className="grid" role="region" aria-label="VMs und Container">
             <table>
               <thead><tr><th>Name</th><th>Status</th><th className="num">CPU</th><th className="num">Arbeitsspeicher</th><th className="num">Laufzeit</th></tr></thead>
@@ -151,9 +175,9 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
           <table>
             <thead><tr><th>Startzeit</th><th>Knoten</th><th>Benutzer</th><th>Beschreibung</th><th>Status</th></tr></thead>
             <tbody>{tasks.map((t) => (
-              <tr key={t.upid}>
+              <tr key={t.upid} onClick={() => setLog({ upid: t.upid, node: t.node, title: `${taskNames[t.type] ?? t.type} ${t.id ?? ''}` })}>
                 <td>{time(t.starttime)}</td><td>{t.node}</td><td>{t.user}</td>
-                <td>{taskNames[t.type] ?? t.type} {t.id}</td>
+                <td><button className="link">{taskNames[t.type] ?? t.type} {t.id}</button></td>
                 <td className={t.status && t.status !== 'OK' && !t.status.startsWith('WARNINGS') ? 'bad' : ''}>
                   {!t.endtime ? <><LoaderCircle size={14} aria-hidden />läuft</> : t.status === 'OK' ? <><CircleCheck size={14} aria-hidden />OK</> : <><CircleX size={14} aria-hidden />{t.status}</>}
                 </td>
@@ -162,6 +186,7 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
           </table>
         </div>
       </section>
+      {log && <TaskLog task={log} onClose={() => setLog(undefined)} />}
       {asking && <Ask {...asking} onAct={() => act(asking.guest, asking.action)} onClose={() => setAsking(undefined)} />}
     </main>
   )

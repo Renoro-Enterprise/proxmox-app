@@ -2,7 +2,7 @@
 
 Proxmox verwalten auf PC und Handy. Die App spricht direkt mit deinem Server, ohne Cloud und ohne Konto.
 
-Sie zeigt Knoten, VMs und Container im Aufbau des Proxmox-Panels und schaltet sie ein und aus. SSH-Terminal und Dateitransfer sind als Nächstes geplant. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
+Sie zeigt Knoten, VMs und Container im Aufbau des Proxmox-Panels, schaltet sie ein und aus und verwaltet Konfiguration, Snapshots, Sicherungen und Dienste. Was noch fehlt, steht im Changelog unter „Bekannte Grenzen“. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 
 ## Herunterladen
 

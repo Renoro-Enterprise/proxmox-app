@@ -31,3 +31,7 @@ export const power = (guest: Guest, action: Action) =>
   invoke<void>('power', { order: { node: guest.node, kind: guest.type, vmid: guest.vmid, action } })
 export const checkUpdate = () => invoke<Update | null>('check_update')
 export const installUpdate = () => invoke<void>('install_update')
+
+/** Ein Aufruf der Proxmox-Schnittstelle. Rust lässt nur nodes, cluster und storage durch. */
+export const api = <T = any>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: (string | number)[], params: Record<string, string | number> = {}, wait = false) =>
+  invoke<T>('api', { request: { method, path: path.map(String), params: Object.entries(params).map(([k, v]) => [k, String(v)]), wait } })

@@ -25,7 +25,7 @@ pub fn run() {
 
     builder
         .invoke_handler(tauri::generate_handler![
-            pve::probe, pve::login, pve::saved, pve::logout, pve::overview, pve::power, update::check_update, update::install_update
+            pve::probe, pve::login, pve::saved, pve::logout, pve::overview, pve::power, pve::api, update::check_update, update::install_update
         ])
         .setup(|app| {
             let settings = settings::Settings::new(app.path().app_config_dir()?);
