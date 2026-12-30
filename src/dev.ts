@@ -46,7 +46,7 @@ export function fake() {
         data.find((g) => g.vmid === vmid).status = ['shutdown', 'stop'].includes(action) ? 'stopped' : 'running'
         return
       }
-      case 'check_update': return { version: '0.3.0', changes: '- SSH-Terminal direkt in der App' }
+      case 'check_update': return { version: '0.4.0', changes: '- SSH-Terminal direkt in der App' }
       case 'install_update': await wait(1500); throw 'Das Update ist fehlgeschlagen: Beispiel'
     }
   })

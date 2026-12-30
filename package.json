@@ -1,7 +1,7 @@
 {
   "name": "proxmox-app",
   "productName": "Proxmox App",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Proxmox verwalten auf PC und Handy",
   "author": "Renoro",
   "private": true,

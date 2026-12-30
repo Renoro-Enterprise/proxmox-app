@@ -111,7 +111,7 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
         })}
       </nav>
 
-      <section className="content">
+      <section className="content" key={chosen}>
         <div className="titlebar">
           <a className="back" href="#" aria-label="Zurück zur Serveransicht"><ChevronLeft size={20} aria-hidden /></a>
           <h1>{guest ? `${guest.type === 'lxc' ? 'Container' : 'Virtuelle Maschine'} ${guest.vmid} (${guest.name ?? ''}) auf Knoten ${guest.node}` : node ? `Knoten ${node.node}` : 'Datacenter'}</h1>

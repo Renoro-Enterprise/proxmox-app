@@ -76,7 +76,7 @@ impl Server {
             if self.trust.refused().is_some() {
                 "Das Zertifikat des Servers hat sich geändert. Melde dich ab und verbinde dich neu, wenn du das erwartest.".into()
             } else if e.is_timeout() {
-                "Der Server antwortet nicht.".to_string()
+                "Der Server antwortet nicht. Ist er eingeschaltet und von diesem Gerät aus erreichbar?".to_string()
             } else {
                 "Der Server ist nicht erreichbar.".into()
             }
@@ -90,6 +90,8 @@ impl Server {
             StatusCode::UNAUTHORIZED if form.is_some() => Err("Anmeldung fehlgeschlagen. Prüfe Benutzername, Passwort und Realm.".into()),
             StatusCode::UNAUTHORIZED => Err(EXPIRED.into()),
             StatusCode::FORBIDDEN => Err("Deinem Benutzer fehlt dafür die Berechtigung in Proxmox.".into()),
+            // Cloudflare meldet so, dass dahinter niemand antwortet.
+            _ if (520..=524).contains(&status.as_u16()) => Err(format!("Cloudflare erreicht den Server nicht (Fehler {}). Ist er eingeschaltet?", status.as_u16())),
             _ => Err(match data["message"].as_str() {
                 Some(message) => format!("Proxmox meldet: {}", message.trim()),
                 None => format!("Proxmox meldet Fehler {}.", status.as_u16()),

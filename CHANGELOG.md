@@ -2,6 +2,31 @@
 
 Jede Version steht hier ausführlich, auch die kleinste. Der Eintrag erscheint so auch bei den GitHub-Releases. Ohne vollständigen Eintrag bricht die Veröffentlichung ab, siehe [docs/versionen.md](docs/versionen.md).
 
+## 0.3.0 (30.12.2026)
+
+Die Oberfläche fühlt sich jetzt ruhiger und flüssiger an, im Stil von Apple mit dem Orange von Proxmox. Der Aufbau bleibt wie im Proxmox-Panel. Wenn ein Server nicht antwortet, sagt die App jetzt genauer, woran es liegen kann.
+
+### Geändert
+- Neue Optik: runde Flächen, Systemschrift, größere Knöpfe, hell und dunkel
+- Weiche Übergänge beim Wechseln zwischen Baum und Übersicht, bei Fenstern und Knöpfen. Wer Animationen im System abgeschaltet hat, sieht keine
+
+### Behoben
+- Bei „Der Server antwortet nicht“ fragt die App jetzt, ob er eingeschaltet und erreichbar ist
+- Meldet Cloudflare, dass es den Server nicht erreicht (Fehler 520 bis 524), steht das im Klartext da
+
+### Technik
+- Übergänge nur mit CSS, keine zusätzliche Bibliothek
+- Verbindung und Logik laufen wie bisher in Rust
+
+### Geprüft
+- Automatische Tests
+- Oberfläche mit Beispieldaten in Desktop- und Handygröße
+- Die Windows-App aus dem Release-Build gegen ein nachgestelltes Proxmox
+- Nicht geprüft: ein echtes Proxmox und die APK auf einem Handy
+
+### Bekannte Grenzen
+- Wie bei 0.2.0
+
 ## 0.2.0 (30.12.2026)
 
 Die Anmeldung läuft jetzt wie im Proxmox-Panel mit Benutzername, Passwort und Realm statt mit API-Token. Die Oberfläche ist komplett neu und so aufgebaut wie die von Proxmox VE. Wer 0.1.0 benutzt hat, meldet sich einmal neu an.
