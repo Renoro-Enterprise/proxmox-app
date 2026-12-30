@@ -1,0 +1,46 @@
+[package]
+name = "proxmox-app"
+version = "0.1.0"
+description = "Proxmox verwalten auf PC und Handy"
+authors = ["Renoro"]
+edition = "2021"
+
+[lib]
+name = "proxmox_app"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# rustls statt der Systembibliothek, damit Windows und Android gleich arbeiten
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["time"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-opener = "2"
+
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "zip"] }
+tauri-plugin-window-state = "2"
+base64 = "0.22"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[dev-dependencies]
+rcgen = "0.14"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

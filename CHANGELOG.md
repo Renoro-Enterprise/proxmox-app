@@ -1,0 +1,39 @@
+# Änderungen
+
+Jede Version steht hier ausführlich, auch die kleinste. Der Eintrag erscheint so auch bei den GitHub-Releases. Ohne vollständigen Eintrag bricht die Veröffentlichung ab, siehe [docs/versionen.md](docs/versionen.md).
+
+## 0.1.0 (30.12.2026)
+
+Die erste Version. Sie verbindet sich mit einem Proxmox-Server, zeigt alle VMs und Container und schaltet sie ein und aus. Eine Codebasis liefert die Windows-App und die Android-APK.
+
+### Hinzugefügt
+- Verbindung zu einem Proxmox-Server oder Cluster über Adresse und API-Token
+- Anleitung in der App, wie man das Token in Proxmox anlegt
+- Selbst ausgestellte Zertifikate: Die App zeigt beim ersten Verbinden den Fingerabdruck und akzeptiert danach nur noch genau dieses Zertifikat
+- Liste aller VMs und Container, sortiert nach Knoten, mit Status, CPU und RAM. Sie aktualisiert sich alle 5 Sekunden
+- Starten, Neustart, Herunterfahren und sofortiges Stoppen. Vor Neustart und Ausschalten fragt die App nach
+- Meldungen von Proxmox stehen direkt bei der betroffenen VM, etwa wenn ein Start fehlschlägt
+- Updates in der App: Sie sucht beim Start und danach stündlich, zeigt die Änderungen und installiert auf Knopfdruck
+- Helles und dunkles Design nach der Einstellung des Geräts
+
+### Technik
+- Tauri 2 mit Rust, Oberfläche in React und TypeScript, für Windows und Android derselbe Code
+- Alle Anfragen an Proxmox laufen im Rust-Teil. Die Oberfläche bekommt das Secret nach dem Verbinden nicht zurück
+- Vor der Zustimmung zum Zertifikat wird kein Token gesendet. Weiterleitungen folgt die App nicht, unverschlüsselte Adressen lehnt sie ab
+- Windows verschlüsselt das Secret für den angemeldeten Benutzer (DPAPI). Auf Android liegt es unverschlüsselt im privaten Speicher der App, Sicherungen sind abgeschaltet
+- Nach einem Auftrag wartet die App, bis die Proxmox-Aufgabe beendet ist, höchstens vier Minuten
+- Windows-Updates sind signiert und werden vor der Installation geprüft. Android prüft die Signatur der APK selbst
+- Adresse für Updates: `https://updates.renoro.de/proxmox-app/update.json`
+
+### Geprüft
+- Automatische Tests für Adressen, Zertifikatsprüfung, Aufträge, verschlüsselte Einstellungen, Versionsvergleich und Changelog
+- Die Windows-App aus dem Release-Build gegen ein nachgestelltes Proxmox: Fingerabdruck, falsches Secret, Liste, Starten, Herunterfahren, Neuladen und Trennen
+- Ein falsch signiertes Update wird abgelehnt (Testbuild)
+- Signatur und Berechtigungen der APK
+- Nicht geprüft: ein echtes Proxmox, die Installation mit dem Installer, die APK auf einem Handy und ein vollständiges Update über den Update-Server
+
+### Bekannte Grenzen
+- Nur ein Server oder Cluster gleichzeitig
+- SSH-Terminal, Dateitransfer und Konsole fehlen noch
+- Android lädt Updates über den Browser, die Installation muss man dort bestätigen
+- Die Windows-App hat kein Herausgeber-Zertifikat, Windows warnt deshalb bei der ersten Installation

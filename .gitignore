@@ -1,0 +1,10 @@
+node_modules/
+dist/
+release/
+src-tauri/target/
+src-tauri/gen/schemas/
+# Schlüssel für App-Updates, nie veröffentlichen
+signing/
+*.keystore
+*.key
+keystore.properties

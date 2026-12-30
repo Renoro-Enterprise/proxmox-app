@@ -1,0 +1,29 @@
+{
+  "name": "proxmox-app",
+  "productName": "Proxmox App",
+  "version": "0.1.0",
+  "description": "Proxmox verwalten auf PC und Handy",
+  "author": "Renoro",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "desktop": "tauri dev",
+    "test": "node --test build/ && cargo test --manifest-path src-tauri/Cargo.toml",
+    "release": "node build/release.cjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

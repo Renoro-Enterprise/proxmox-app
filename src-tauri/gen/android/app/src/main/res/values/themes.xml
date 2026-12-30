@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.proxmox_app" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">#F6F5F3</item>
+    </style>
+</resources>
