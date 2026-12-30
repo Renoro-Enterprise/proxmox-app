@@ -4,7 +4,7 @@ Das Repository ist privat, deshalb können die Apps ihre Updates nicht von GitHu
 
 Die Apps lesen `https://updates.renoro.de/proxmox-app/update.json`. Diese Adresse ist fest eingebaut. Zieht der Server um, muss sie weiter funktionieren.
 
-**Stand 30.12.2026: vorbereitet, noch nicht eingerichtet.**
+**Stand 30.12.2026:** Der Server läuft als CT 112 `updates` auf ac01 (192.168.178.240, Port 80), Version 0.1.0 liegt dort. Der DNS-Eintrag in Cloudflare ist angelegt. Der Proxy-Host in npmplus fehlt noch, deshalb ist die Adresse von außen noch nicht erreichbar.
 
 ## Einrichten
 
