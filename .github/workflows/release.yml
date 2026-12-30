@@ -26,7 +26,7 @@ jobs:
           printf '%s' "${PROPERTIES:?Das Secret UPDATER_PROPERTIES fehlt}" > signing/updater.properties
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -56,7 +56,7 @@ jobs:
           printf '%s' "${PROPERTIES:?Das Secret KEYSTORE_PROPERTIES fehlt}" > signing/keystore.properties
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - run: rustup target add aarch64-linux-android armv7-linux-androideabi
       - uses: Swatinem/rust-cache@v2
         with:
