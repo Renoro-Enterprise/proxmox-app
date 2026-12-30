@@ -36,6 +36,12 @@ export function fake() {
   mockIPC(async (command, args: any) => {
     await wait(250)
     switch (command) {
+      case 'console_open': {
+        const enc = new TextEncoder()
+        setTimeout(() => (window as any).__TAURI_INTERNALS__.runCallback(args.data.id, { index: 0, message: enc.encode('root@proxy:~# ').buffer }), 300)
+        return { ticket: 'x' }
+      }
+      case 'console_send': case 'console_close': return
       case 'api': return structuredClone(answer(args.request))
       case 'saved': return account
       case 'probe': return args.fingerprint

@@ -2,6 +2,31 @@
 
 Jede Version steht hier ausführlich, auch die kleinste. Der Eintrag erscheint so auch bei den GitHub-Releases. Ohne vollständigen Eintrag bricht die Veröffentlichung ab, siehe [docs/versionen.md](docs/versionen.md).
 
+## 0.5.0 (30.12.2026)
+
+Die App hat jetzt eine Konsole. VMs zeigen ihren Bildschirm, Container und Knoten ein Terminal, wie im Webpanel.
+
+### Hinzugefügt
+- Konsole für VMs mit Bildschirm (noVNC), Tastatur-Knopf für das Handy und Strg+Alt+Entf
+- Terminal für Container und als Shell für Knoten (xterm), mit Knöpfen für Esc, Tab, Strg+C und die Pfeiltasten
+- Verbindung neu aufbauen, wenn sie abbricht
+
+### Technik
+- Der Rust-Teil öffnet den WebSocket zu Proxmox und reicht die Daten durch, mit derselben Zertifikatsprüfung und Anmeldung wie sonst
+- Die Oberfläche bekommt nur das einmalige Ticket der Konsole, nicht das der Anmeldung
+- Neue Pakete: noVNC, xterm, tokio-tungstenite
+
+### Geprüft
+- Automatische Tests, auch Anmeldung und Datenweg der Konsole gegen einen nachgestellten Server
+- Die Windows-App gegen ein nachgestelltes Proxmox: Terminal mit Tippen und Sondertasten, VM-Bildschirm und Eingabe, Trennen beim Schließen
+- Nicht geprüft: die Konsole an einem echten Proxmox und auf einem Handy
+
+### Bekannte Grenzen
+- Eine Konsole gleichzeitig
+- Die Shell eines Knotens braucht entsprechende Rechte, etwa root@pam
+- Auf manchen Handy-Tastaturen können Eingaben mit Wortvorschlägen im Terminal doppelt ankommen
+- Noch nicht in der App: VMs und Container anlegen oder löschen, Hardware ändern, Klonen und Migrieren, Wiederherstellen, Firewall, Benutzer und Rechte, HA, Netzwerk, Updates der Knoten
+
 ## 0.4.0 (30.12.2026)
 
 Mehr vom Webpanel in der App: Verlaufsdiagramme, Konfiguration, Snapshots, Sicherungen, Aufgabenprotokolle und die wichtigsten Werkzeuge für Knoten. Außerdem ist das Scrollen am Handy repariert.

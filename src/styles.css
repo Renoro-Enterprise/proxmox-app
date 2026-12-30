@@ -147,6 +147,16 @@ pre { margin: 0; padding: 10px 14px; max-height: 55dvh; overflow: auto; overscro
 td .link { font-weight: 400; min-height: 0; color: inherit; }
 .log tbody tr { cursor: pointer; }
 
+.console { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #f2f2f7; }
+.console[open] { display: flex; flex-direction: column; }
+.consolebar { display: flex; align-items: center; gap: 6px; padding: 8px; overflow-x: auto; background: #1c1c1e; flex: none; }
+.consolebar strong { margin-right: auto; padding: 0 6px; white-space: nowrap; }
+.consolebar button { flex: none; background: #3a3a3c; color: #f2f2f7; }
+.consolebar .close { position: sticky; right: 0; background: #55555a; }
+.consolestate { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px; text-align: center; }
+.consolestate button { background: #3a3a3c; color: #f2f2f7; }
+.screen { flex: 1; min-height: 0; overflow: hidden; padding: 4px; }
+
 /* Am Handy zuerst der Baum, nach der Auswahl der Inhalt. Die Seite scrollt als Ganzes:
    Verschachtelte Scrollflächen und Weichzeichner ruckeln auf Android. */
 @media (max-width: 720px) {

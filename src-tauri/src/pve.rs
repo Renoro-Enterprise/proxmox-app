@@ -105,6 +105,22 @@ impl Server {
         }
     }
 
+    pub fn address(&self) -> &str {
+        &self.login.server
+    }
+
+    pub fn cookie(&self) -> String {
+        format!("PVEAuthCookie={}", self.auth.lock().unwrap().ticket)
+    }
+
+    pub fn tls(&self) -> rustls::ClientConfig {
+        self.trust.config()
+    }
+
+    pub async fn post(&self, parts: &[&str], form: &[(&str, &str)]) -> Result<Value, String> {
+        self.call(Method::POST, parts, (!form.is_empty()).then_some(form)).await
+    }
+
     async fn get(&self, parts: &[&str]) -> Result<Value, String> {
         self.call(Method::GET, parts, None).await
     }
@@ -203,7 +219,7 @@ impl Session {
         Self(Mutex::new(settings.load().filter(|login| !login.ticket.is_empty()).and_then(|login| Server::new(login).ok())))
     }
 
-    fn server(&self) -> Result<Server, String> {
+    pub fn server(&self) -> Result<Server, String> {
         self.0.lock().unwrap().clone().ok_or_else(|| EXPIRED.into())
     }
 

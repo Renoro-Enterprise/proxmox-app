@@ -1,6 +1,7 @@
-import { Box, ChevronLeft, CircleCheck, CircleX, LoaderCircle, Monitor, Play, Power, RotateCw, Server, Square, Warehouse } from 'lucide-react'
+import { Box, ChevronLeft, CircleCheck, CircleX, LoaderCircle, Monitor, Play, Power, RotateCw, Server, Square, SquareTerminal, Warehouse } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { api, overview, power, type Action, type Guest, type Node, type Resource, type Task } from './platform'
+import { api, overview, power, type Action, type Guest, type Node, type Resource, type Target, type Task } from './platform'
+import { Console } from './Console'
 import { Backups, Config, Graphs, Services, Snapshots, Storage, Syslog, TaskLog } from './Tabs'
 
 const PAUSE = 5000
@@ -51,6 +52,7 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
   const [tab, setTab] = useState('Übersicht')
   const [log, setLog] = useState<{ upid: string; node: string; title: string }>()
   const content = useRef<HTMLElement>(null)
+  const [shell, setShell] = useState<{ target: Target; title: string }>()
   // Jede Auswahl beginnt oben mit der Übersicht.
   useEffect(() => { setTab('Übersicht'); window.scrollTo(0, 0) }, [chosen])
 
@@ -129,6 +131,7 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
             <button disabled={!!busy[id(guest)] || guest.status !== 'running'} onClick={() => setAsking({ guest, action: 'shutdown' })}><Power size={16} aria-hidden />Herunterfahren</button>
             <button disabled={!!busy[id(guest)] || guest.status !== 'running'} onClick={() => setAsking({ guest, action: 'reboot' })}><RotateCw size={16} aria-hidden />Neustart</button>
             <button disabled={!!busy[id(guest)] || guest.status === 'stopped'} onClick={() => setAsking({ guest, action: 'stop' })}><Square size={16} aria-hidden />Stopp</button>
+            <button disabled={guest.status !== 'running'} onClick={() => setShell({ target: { node: guest.node, kind: guest.type, vmid: guest.vmid }, title: `Konsole ${short(guest)}` })}><SquareTerminal size={16} aria-hidden />Konsole</button>
           </div>}
         </div>
         {offline && <p className="error" role="alert">{offline} Die Anzeige ist nicht aktuell.</p>}
@@ -148,6 +151,7 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
         </> : <>
           {node && <><Summary title="Übersicht" status={states[node.status] ?? node.status} of={node} /><Graphs of={node} />
             <div className="actions left">
+              <button onClick={() => setShell({ target: { node: node.node, kind: 'node' }, title: `Shell ${node.node}` })}><SquareTerminal size={16} aria-hidden />Shell</button>
               <button onClick={() => confirm(`Knoten ${node.node} neu starten? Alle VMs und Container darauf werden beendet.`) && api('POST', ['nodes', node.node, 'status'], { command: 'reboot' }).catch((e) => setOffline(String(e)))}>Knoten neu starten</button>
               <button className="danger" onClick={() => confirm(`Knoten ${node.node} herunterfahren? Er lässt sich danach nur am Gerät oder per Wake-on-LAN einschalten.`) && api('POST', ['nodes', node.node, 'status'], { command: 'shutdown' }).catch((e) => setOffline(String(e)))}>Knoten herunterfahren</button>
             </div></>}
@@ -186,6 +190,7 @@ export function Panel({ onExpired }: { onExpired(why: string): void }) {
           </table>
         </div>
       </section>
+      {shell && <Console {...shell} onClose={() => setShell(undefined)} />}
       {log && <TaskLog task={log} onClose={() => setLog(undefined)} />}
       {asking && <Ask {...asking} onAct={() => act(asking.guest, asking.action)} onClose={() => setAsking(undefined)} />}
     </main>

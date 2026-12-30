@@ -1,4 +1,5 @@
 mod address;
+mod console;
 mod pve;
 mod settings;
 mod trust;
@@ -25,12 +26,13 @@ pub fn run() {
 
     builder
         .invoke_handler(tauri::generate_handler![
-            pve::probe, pve::login, pve::saved, pve::logout, pve::overview, pve::power, pve::api, update::check_update, update::install_update
+            pve::probe, pve::login, pve::saved, pve::logout, pve::overview, pve::power, pve::api, console::console_open, console::console_send, console::console_close, update::check_update, update::install_update
         ])
         .setup(|app| {
             let settings = settings::Settings::new(app.path().app_config_dir()?);
             app.manage(pve::Session::restore(&settings));
             app.manage(settings);
+            app.manage(console::Console::default());
             // Das Fenster zeigt nur die eingebaute Oberfläche, nie fremde Seiten.
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .on_navigation(|url| url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost") || (cfg!(debug_assertions) && url.host_str() == Some("localhost")));

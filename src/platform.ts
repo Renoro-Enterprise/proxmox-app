@@ -1,4 +1,4 @@
-import { invoke, isTauri } from '@tauri-apps/api/core'
+import { Channel, invoke, isTauri } from '@tauri-apps/api/core'
 
 declare const __APP_VERSION__: string
 export const VERSION = __APP_VERSION__
@@ -35,3 +35,18 @@ export const installUpdate = () => invoke<void>('install_update')
 /** Ein Aufruf der Proxmox-Schnittstelle. Rust lässt nur nodes, cluster und storage durch. */
 export const api = <T = any>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: (string | number)[], params: Record<string, string | number> = {}, wait = false) =>
   invoke<T>('api', { request: { method, path: path.map(String), params: Object.entries(params).map(([k, v]) => [k, String(v)]), wait } })
+
+export type Target = { node: string; kind: Kind | 'node'; vmid?: number }
+export type Link = { ticket: string; send(bytes: Uint8Array): void; close(): void }
+
+/** Öffnet die Konsole. Eine leere Nachricht an onData heißt, die Verbindung ist zu Ende. */
+export async function openConsole(target: Target, onData: (bytes: Uint8Array) => void): Promise<Link> {
+  const data = new Channel<ArrayBuffer>()
+  data.onmessage = (buffer) => onData(new Uint8Array(buffer))
+  const { ticket } = await invoke<{ ticket: string }>('console_open', { target, data })
+  return {
+    ticket,
+    send: (bytes) => { invoke('console_send', { bytes: Array.from(bytes) }) },
+    close: () => { invoke('console_close') },
+  }
+}

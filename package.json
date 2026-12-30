@@ -1,7 +1,7 @@
 {
   "name": "proxmox-app",
   "productName": "Proxmox App",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Proxmox verwalten auf PC und Handy",
   "author": "Renoro",
   "private": true,
@@ -22,7 +22,10 @@
     "vite": "^7.3.8"
   },
   "dependencies": {
+    "@novnc/novnc": "^1.7.0",
     "@tauri-apps/api": "^2.13.0",
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
