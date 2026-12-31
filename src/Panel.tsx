@@ -52,7 +52,7 @@ export function Panel({ user, onExpired }: { user: string; onExpired(why: string
   const [failed, setFailed] = useState<Record<string, string>>({})
   const [asking, setAsking] = useState<{ guest: Guest; action: Exclude<Action, 'start'> }>()
   const chosen = useSelection()
-  const [tab, setTab] = useState('Übersicht')
+  const [picked, setTab] = useState('Übersicht')
   const [log, setLog] = useState<{ upid: string; node: string; title: string }>()
   const content = useRef<HTMLElement>(null)
   const [shell, setShell] = useState<{ target: Target; title: string; run?: string }>()
@@ -104,6 +104,8 @@ export function Panel({ user, onExpired }: { user: string; onExpired(why: string
   const node = nodes.find((n) => `node/${n.node}` === chosen)
   const listed = node ? guests.filter((g) => g.node === node.node) : guests
   const tabs = guest ? guestTabs : node ? nodeTabs : centerTabs
+  // Verschwindet der gewählte Gast, gibt es seinen Tab nicht mehr.
+  const tab = tabs.includes(picked) ? picked : 'Übersicht'
   const open = (key: string) => ({ href: `#${key}`, 'aria-current': chosen === key ? ('page' as const) : undefined })
 
   return (

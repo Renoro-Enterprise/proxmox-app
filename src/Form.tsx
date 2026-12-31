@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { changed } from './changed'
 
 export type Field = {
   key: string; label: string; value?: string; hint?: string; required?: boolean; pattern?: string; min?: number; suggest?: string[]
   /** check ergibt 1 oder 0, multi eine Liste mit Kommas. */
   type?: 'text' | 'password' | 'email' | 'number' | 'date' | 'select' | 'check' | 'multi'
   options?: [value: string, label: string][]
+  /** Auch unverändert senden, weil Proxmox das Feld sonst leert oder verlangt. */
+  always?: boolean
 }
 
-/** Ein Fenster mit Eingabefeldern. onSave bekommt nur, was sich gegenüber value geändert hat. Bei einem Fehler bleibt es offen. */
+/** Ein Fenster mit Eingabefeldern. onSave bekommt nur, was changed ergibt. Bei einem Fehler bleibt es offen. */
 export function Form({ title, fields, action = 'Speichern', note, onSave, onClose }: { title: string; fields: Field[]; action?: string; note?: string; onSave(values: Record<string, string>): Promise<unknown>; onClose(): void }) {
   const box = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
@@ -16,11 +19,9 @@ export function Form({ title, fields, action = 'Speichern', note, onSave, onClos
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const read = (f: Field) => (f.type === 'check' ? (form.has(f.key) ? '1' : '0') : f.type === 'password' ? String(form.get(f.key)) : form.getAll(f.key).join(',').trim())
-    const changed = fields.map((f) => [f.key, read(f), f.value ?? '']).filter(([, now, before]) => now !== before).map(([key, now]) => [key, now])
+    const values = changed(fields, new FormData(event.currentTarget))
     setBusy(true); setError('')
-    try { await onSave(Object.fromEntries(changed)); box.current?.close() } catch (e) { setError(String(e)); setBusy(false) }
+    try { await onSave(values); box.current?.close() } catch (e) { setError(String(e)); setBusy(false) }
   }
 
   return (

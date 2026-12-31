@@ -27,8 +27,11 @@ export function Users() {
   const [open, setOpen] = useState<Open<User>>()
   const close = () => setOpen(undefined)
   const of = open?.of
+  // Gruppen, die der Angemeldete nicht sehen darf, stehen nur beim Benutzer. Ohne sie verlöre er sie beim Speichern.
+  const member = of?.groups?.split(',').filter(Boolean) ?? []
+  const all = byName([...new Set([...(groups.data ?? []).map((g) => g.groupid), ...member])], (g) => g)
   const details: Field[] = [
-    { key: 'groups', label: 'Gruppen', type: 'multi', value: byName(groups.data, (g) => g.groupid).map((g) => g.groupid).filter((g) => of?.groups?.split(',').includes(g)).join(','), options: byName(groups.data, (g) => g.groupid).map((g) => [g.groupid, g.groupid]) },
+    { key: 'groups', label: 'Gruppen', type: 'multi', always: !!of, value: all.filter((g) => member.includes(g)).join(','), options: all.map((g) => [g, g]) },
     { key: 'enable', label: 'Aktiv', type: 'check', value: String(of?.enable ?? 1) },
     { key: 'expire', label: 'Läuft ab am', type: 'date', value: day(of?.expire), hint: 'Leer: nie' },
     { key: 'firstname', label: 'Vorname', value: of?.firstname }, { key: 'lastname', label: 'Nachname', value: of?.lastname },
@@ -142,7 +145,7 @@ export function Roles() {
   const of = open?.of
   // Die Rolle Administrator enthält alle Rechte, die diese Proxmox-Version kennt.
   const known = [...new Set((data ?? []).flatMap((r) => r.privs?.split(',') ?? []).filter(Boolean))].sort()
-  const privs: Field = { key: 'privs', label: 'Rechte', type: 'multi', value: known.filter((p) => of?.privs?.split(',').includes(p)).join(','), options: known.map((p) => [p, p]) }
+  const privs: Field = { key: 'privs', label: 'Rechte', type: 'multi', always: true, value: known.filter((p) => of?.privs?.split(',').includes(p)).join(','), options: known.map((p) => [p, p]) }
   return (
     <Card title="Rollen" error={error} tools={<button className="primary" disabled={!data} onClick={() => setOpen({ mode: 'new' })}>Hinzufügen</button>}>
       <ul className="rows">{byName(data, (r) => r.roleid).map((r) => (

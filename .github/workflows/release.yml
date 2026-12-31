@@ -16,6 +16,15 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm test
+      # Erst hier, damit vorher kein fremder Code die Schlüssel lesen kann.
       - name: Schlüssel ablegen
         env:
           KEY: ${{ secrets.UPDATER_KEY }}
@@ -24,14 +33,6 @@ jobs:
           mkdir signing
           printf '%s' "${KEY:?Das Secret UPDATER_KEY fehlt}" > signing/updater.key
           printf '%s' "${PROPERTIES:?Das Secret UPDATER_PROPERTIES fehlt}" > signing/updater.properties
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - run: npm ci
-      - run: npm test
       - run: npm run release windows
       - uses: actions/upload-artifact@v7
         with:
@@ -46,6 +47,15 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: rustup target add aarch64-linux-android armv7-linux-androideabi
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      # Erst hier, damit vorher kein fremder Code die Schlüssel lesen kann.
       - name: Schlüssel ablegen
         env:
           KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
@@ -54,14 +64,6 @@ jobs:
           mkdir signing
           printf '%s' "${KEYSTORE:?Das Secret KEYSTORE_BASE64 fehlt}" | base64 --decode --ignore-garbage > signing/proxmox-app.keystore
           printf '%s' "${PROPERTIES:?Das Secret KEYSTORE_PROPERTIES fehlt}" > signing/keystore.properties
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-      - run: rustup target add aarch64-linux-android armv7-linux-androideabi
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - run: npm ci
       - run: NDK_HOME="$ANDROID_NDK_HOME" npm run release android
       - uses: actions/upload-artifact@v7
         with:

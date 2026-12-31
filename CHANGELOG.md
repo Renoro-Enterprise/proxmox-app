@@ -2,6 +2,29 @@
 
 Jede Version steht hier ausführlich, auch die kleinste. Der Eintrag erscheint so auch bei den GitHub-Releases. Ohne vollständigen Eintrag bricht die Veröffentlichung ab, siehe [docs/versionen.md](docs/versionen.md).
 
+## 0.6.1 (31.12.2026)
+
+Wichtig für alle, die eigene Rollen bearbeiten: In 0.6.0 löschte „Speichern“ ohne Änderung alle Rechte der Rolle.
+
+### Behoben
+- Eine eigene Rolle verliert ihre Rechte nicht mehr, wenn man sie ohne Änderung speichert
+- Wer nur einzelne Gruppen verwalten darf, kann Benutzer wieder bearbeiten, ohne dass andere Gruppen still verloren gehen
+- Verschwindet ein Gast, während einer seiner Tabs offen ist, erscheint die Übersicht statt einer leeren Seite
+
+### Technik
+- Proxmox leert die Rechte einer Rolle, wenn die Anfrage keine nennt, und verlangt von eingeschränkten Admins die Gruppen. Solche Felder sendet das Formular jetzt immer mit
+- Beim Bau auf GitHub liegen die Schlüssel zum Signieren erst direkt vor dem Bauen bereit. Der Baustein für den Zwischenspeicher ist auf einen festen Stand gesetzt
+
+### Geprüft
+- Automatische Tests, neu auch für das, was ein Formular sendet
+- Die Anfragen beim Speichern von Rolle und Benutzer und das Verschwinden eines Gasts mit Beispieldaten
+- Das Verhalten von Proxmox im Quellcode nachgelesen
+- Nicht geprüft: ein echter Proxmox
+
+### Bekannte Grenzen
+- Gehört ein Benutzer auch zu Gruppen, die ein eingeschränkter Admin nicht verwalten darf, lehnt Proxmox das Speichern ab
+- Sonst dieselben wie in 0.6.0
+
 ## 0.6.0 (30.12.2026)
 
 Benutzer und Rechte lassen sich jetzt in der App verwalten, und die Community-Scripts sind eingebaut: App aussuchen, einstellen, installieren.
